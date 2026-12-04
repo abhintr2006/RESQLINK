@@ -54,7 +54,7 @@
     "react-resizable-panels": "^4.14.1",
     "recharts": "^3.10.1",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.7.0",
+    "tailwind-merge": "^3.7.1",
     "vaul": "^1.1.2",
     "zod": "^4.6.7"
   },
