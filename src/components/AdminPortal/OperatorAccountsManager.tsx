@@ -123,10 +123,10 @@ export const OperatorAccountsManager: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">
-            <LockKeyhole className="size-3.5" /> Access Control & RBAC
+          <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+            <LockKeyhole className="size-4" /> Access Control & RBAC
           </div>
-          <h2 className="mt-1 font-display text-xl font-bold tracking-tight">Operator Directory & Accounts</h2>
+          <h2 className="mt-1 font-display text-xl font-semibold">Operator Directory & Accounts</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Manage dispatchers, emergency trauma units, and authorized citizen accounts.
           </p>
@@ -161,21 +161,21 @@ export const OperatorAccountsManager: React.FC = () => {
             {users.map((user) => (
               <div
                 key={user.id}
-                className="flex flex-col gap-3 rounded-lg border border-border/80 bg-background/50 p-3.5 sm:flex-row sm:items-center sm:justify-between hover:border-primary/40 transition"
+                className="flex flex-col gap-3 rounded-lg border border-border/80 bg-background/50 p-4 sm:flex-row sm:items-center sm:justify-between hover:border-primary/40 transition"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="size-4 text-primary shrink-0" />
-                    <p className="font-mono text-sm font-bold text-foreground truncate">{user.username}</p>
+                    <p className="font-mono text-sm font-semibold text-foreground truncate">{user.username}</p>
                   </div>
-                  <p className="mt-1 text-[10px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Provisioned: {new Date(user.createdAt).toLocaleDateString()}
                   </p>
                 </div>
                 <div className="flex items-center justify-between sm:justify-end gap-3">
                   <Badge
                     variant={user.role === 'admin' ? 'default' : user.role === 'hospital' ? 'secondary' : 'outline'}
-                    className="text-[10px] font-mono"
+                    className="text-xs font-mono"
                   >
                     {roleLabels[user.role]}
                   </Badge>
@@ -187,7 +187,7 @@ export const OperatorAccountsManager: React.FC = () => {
                       title={`Edit ${user.username}`}
                       onClick={() => openEdit(user)}
                     >
-                      <Pencil className="size-3.5" />
+                      <Pencil className="size-4" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -196,7 +196,7 @@ export const OperatorAccountsManager: React.FC = () => {
                       title={`Delete ${user.username}`}
                       onClick={() => handleDelete(user)}
                     >
-                      <Trash2 className="size-3.5" />
+                      <Trash2 className="size-4" />
                     </Button>
                   </div>
                 </div>
@@ -207,7 +207,7 @@ export const OperatorAccountsManager: React.FC = () => {
 
         {/* Create/Edit Form */}
         {isFormOpen ? (
-          <Card className="border-border bg-card h-fit lg:sticky lg:top-4 animate-in fade-in zoom-in-95 duration-150">
+          <Card className="border-border bg-card h-fit lg:sticky lg:top-4 duration-150">
             <CardHeader className="flex flex-row items-center justify-between pb-3">
               <div>
                 <CardTitle className="text-base">{form.id ? 'Edit Operator' : 'New Operator Account'}</CardTitle>
@@ -263,7 +263,7 @@ export const OperatorAccountsManager: React.FC = () => {
                   </Select>
                 </div>
                 <div className="pt-2 flex gap-2">
-                  <Button type="submit" className="w-full text-xs font-bold cursor-pointer">
+                  <Button type="submit" className="w-full text-xs font-semibold cursor-pointer">
                     {form.id ? 'Save Changes' : 'Create Account'}
                   </Button>
                   <Button
@@ -287,7 +287,7 @@ export const OperatorAccountsManager: React.FC = () => {
                 Roles define granular access to live emergency maps, hospital trauma radars, and dispatch telemetry.
               </p>
               <Button onClick={openCreate} variant="outline" size="sm" className="mt-4 text-xs cursor-pointer">
-                <Plus className="mr-1.5 size-3.5" /> New Operator
+                <Plus className="mr-1.5 size-4" /> New Operator
               </Button>
             </CardContent>
           </Card>

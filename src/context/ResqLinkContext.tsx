@@ -170,14 +170,7 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [networkTier, setNetworkTier] = useState<NetworkTier>('5G_HIGH_SPEED');
   const [language, setLanguageState] = useState<LanguageCode>(getInitialLanguage);
 
-  // Theme locked to permanent tactical dark mode
-  const [theme] = useState<ThemeMode>('dark');
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add('dark');
-    root.classList.remove('light');
-  }, []);
+  const theme: ThemeMode = 'light';
 
   const setTheme = useCallback((_newTheme: ThemeMode) => {}, []);
   const toggleTheme = useCallback(() => {}, []);
@@ -202,7 +195,7 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     if (typeof document !== 'undefined') {
       document.documentElement.lang = LANGUAGE_MAP[next].bcp47;
-      document.documentElement.dir = next === 'ur' ? 'rtl' : 'ltr';
+      document.documentElement.dir = ['ur', 'sd', 'ks'].includes(next) ? 'rtl' : 'ltr';
     }
   }, []);
 

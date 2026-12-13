@@ -5,11 +5,11 @@ import { PatientDashboard } from './components/PatientPortal/PatientDashboard';
 import { EEGDashboard } from './components/EEGDashboard/EEGDashboard';
 import { AboutPaperView } from './components/AboutPaper/AboutPaperView';
 import { DPDPNoticeModal } from './components/CitizenApp/DPDPNoticeModal';
-import { AuthGatewayScreen } from './components/Auth/AuthGatewayScreen';
-import { OperatorAccountsManager } from './components/AdminPortal/OperatorAccountsManager';
+import { AuthGatewayScreen, LegalNoticePanel } from './components/Auth/AuthGatewayScreen';
 import { PWAInstallPrompt } from './components/PWAInstallPrompt';
+import { ResponseMap } from './components/ResponseMap';
 import { CookieConsentManager } from './components/CookieConsentManager';
-import { LanguageCode, UserRole } from './types';
+import { LanguageCode } from './types';
 import { useTranslation, INDIAN_LANGUAGES, getLanguageLabel } from './i18n';
 import { formatISTTime12h } from './utils/timeFormat';
 import {
@@ -20,27 +20,19 @@ import {
   Building2,
   Check,
   ChevronDown,
-  CircleHelp,
   Clock3,
   Crosshair,
   FileClock,
   FileText,
-  Filter,
-  Gauge,
   Languages,
   Layers3,
   LifeBuoy,
   LogOut,
   MapPin,
-  Maximize2,
   Menu,
-  Navigation as NavIcon,
   Radio,
-  Search,
   ShieldCheck,
   Siren,
-  SlidersHorizontal,
-  Stethoscope,
   Users,
   X,
   Zap,
@@ -138,7 +130,7 @@ const initialIncidents: [Incident, ...Incident[]] = [
 
 const navItems = [
   { id: 'Live operations', label: 'Live operations', labelKey: 'nav.live_ops', icon: Radio },
-  { id: 'Incident queue', label: 'Incident queue', labelKey: 'nav.incident_queue', count: '08', icon: Siren },
+  { id: 'Incident queue', label: 'Incident queue', labelKey: 'nav.incident_queue', showCount: true, icon: Siren },
   { id: 'Fleet control', label: 'Fleet control', labelKey: 'nav.fleet_control', icon: Ambulance },
   { id: 'Hospital ER', label: 'Hospital ER', labelKey: 'nav.hospital_er', icon: Building2 },
   { id: 'Citizen Lifeline', label: 'Citizen Lifeline', labelKey: 'nav.citizen_lifeline', icon: Users },
@@ -147,10 +139,10 @@ const navItems = [
 ];
 
 const activities = [
-  { icon: ShieldCheck, tone: 'text-status-green', text: 'AMB-12 accepted dispatch', time: '09:42' },
-  { icon: Building2, tone: 'text-primary', text: 'Manipal Hospital confirmed bed', time: '09:40' },
-  { icon: Activity, tone: 'text-safety-orange', text: 'Traffic factor updated · ORR', time: '09:38' },
-  { icon: FileClock, tone: 'text-muted-foreground', text: 'Audit chain synced successfully', time: '09:36' },
+  { icon: ShieldCheck, text: 'AMB-12 accepted dispatch', time: '09:42' },
+  { icon: Building2, text: 'Manipal Hospital confirmed bed', time: '09:40' },
+  { icon: Activity, text: 'Traffic factor updated · ORR', time: '09:38' },
+  { icon: FileClock, text: 'Audit chain synced successfully', time: '09:36' },
 ];
 
 export const MainLayout: React.FC = () => {
@@ -167,6 +159,7 @@ export const MainLayout: React.FC = () => {
   } = useResqLink();
   const { t } = useTranslation();
 
+  const [policy, setPolicy] = useState<'privacy' | 'cookies' | null>(null);
   const [activeNav, setActiveNav] = useState('Live operations');
   const [activeFilter, setActiveFilter] = useState<Priority | 'All'>('All');
   const [selectedId, setSelectedId] = useState(initialIncidents[0].id);
@@ -175,7 +168,7 @@ export const MainLayout: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const [isDPDPOpen, setIsDPDPOpen] = useState(false);
-  const [notice, setNotice] = useState('Live sync active · Last update 12 sec ago');
+  const [notice, setNotice] = useState('Simulated Bengaluru data');
 
   const [currentTime, setCurrentTime] = useState(() => formatISTTime12h());
 
@@ -195,6 +188,10 @@ export const MainLayout: React.FC = () => {
       setActiveNav('Live operations');
     }
   }, [userRole]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeNav, isGatewayActive]);
 
   const incidents = useMemo(() => {
     if (activeAlert) {
@@ -285,27 +282,25 @@ export const MainLayout: React.FC = () => {
       <div className="product-shell flex min-h-screen flex-col lg:flex-row">
         {/* Left Sidebar */}
         <aside
-          className={`product-shell-sidebar fixed inset-y-0 left-0 z-40 flex w-[min(88vw,320px)] -translate-x-full flex-col shadow-2xl transition-transform lg:static lg:w-[246px] lg:translate-x-0 lg:shadow-none ${
-            isSidebarOpen ? 'translate-x-0' : ''
+          className={`product-shell-sidebar fixed inset-y-0 start-0 z-40 flex w-[min(88vw,320px)] -translate-x-full rtl:translate-x-full flex-col shadow-2xl transition-transform lg:static lg:w-[248px] lg:translate-x-0 rtl:lg:translate-x-0 lg:shadow-none border-e border-border ${
+            isSidebarOpen ? 'translate-x-0! rtl:translate-x-0!' : 'invisible lg:visible'
           }`}
         >
           {/* Logo Header */}
-          <div className="flex h-[76px] items-center justify-between border-b border-sidebar-border px-5">
+          <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-5">
             <div className="flex items-center gap-3">
-              <div className="flex size-9 items-center justify-center rounded-lg bg-safety-orange text-safety-orange-foreground shadow-[0_8px_20px_-8px_var(--color-safety-orange)]">
-                <LifeBuoy className="size-5" strokeWidth={2.4} />
-              </div>
+              <LifeBuoy className="size-7 text-action" strokeWidth={2} />
               <div>
-                <div className="font-display text-[17px] font-bold tracking-[-0.03em] text-sidebar-primary-foreground">
+                <div className="font-display text-[17px] font-semibold text-sidebar-primary-foreground">
                   RESQLINK
                 </div>
-                <div className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-sidebar-muted">
+                <div className="mt-1 text-xs font-semibold text-sidebar-muted">
                   Emergency network
                 </div>
               </div>
             </div>
             <button
-              className="text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-primary-foreground p-1.5 rounded-lg lg:hidden"
+              className="text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-primary-foreground p-2 rounded-lg lg:hidden"
               onClick={() => setIsSidebarOpen(false)}
               aria-label="Close navigation"
             >
@@ -315,7 +310,7 @@ export const MainLayout: React.FC = () => {
 
           {/* Navigation Items */}
           <div className="px-3 pt-6 flex-1 overflow-y-auto">
-            <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-sidebar-muted">
+            <p className="px-3 pb-2 text-xs font-semibold text-sidebar-muted">
               {workspaceLabel}
             </p>
             <nav className="space-y-1" aria-label="Main navigation">
@@ -325,22 +320,23 @@ export const MainLayout: React.FC = () => {
                 return (
                   <button
                     key={item.label}
-                    className={`h-11 w-full flex items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors cursor-pointer text-left ${
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`min-h-9 w-full flex items-center gap-2 rounded-lg px-3 text-[13px] font-medium transition-colors cursor-pointer text-start ${
                       isActive
-                        ? 'bg-sidebar-accent text-sidebar-primary-foreground shadow-[inset_3px_0_0_var(--color-safety-orange)] font-bold'
+                        ? 'bg-sidebar-accent text-sidebar-primary-foreground shadow-[inset_3px_0_0_var(--color-safety-orange)] font-semibold'
                         : 'text-sidebar-muted hover:bg-sidebar-accent/70 hover:text-sidebar-primary-foreground'
                     }`}
                     onClick={() => {
                       setActiveNav(item.label);
-                      setNotice(`${item.label} view active`);
+                      setNotice('Simulated Bengaluru data');
                       setIsSidebarOpen(false);
                     }}
                   >
-                    <Icon className={`size-[17px] ${isActive ? 'text-safety-orange' : ''}`} />
+                    <Icon className={`size-4 ${isActive ? 'text-safety-orange' : ''}`} />
                     <span>{t(item.labelKey, item.label)}</span>
-                    {item.count && (
-                      <span className="ml-auto rounded bg-sidebar-badge px-1.5 py-0.5 text-[10px] font-bold text-sidebar-muted">
-                        {item.count}
+                    {item.showCount && (
+                      <span className="ms-auto rounded bg-sidebar-badge px-2 py-1 text-xs font-semibold text-sidebar-muted">
+                        {incidents.length}
                       </span>
                     )}
                   </button>
@@ -354,7 +350,7 @@ export const MainLayout: React.FC = () => {
             <div className="mb-4 border-t border-sidebar-border" />
             <div className="rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-3 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary-foreground">
+                <div className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-badge text-xs font-semibold text-foreground">
                   {authUser?.displayName
                     ? authUser.displayName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
                     : currentProfile.initials}
@@ -364,7 +360,7 @@ export const MainLayout: React.FC = () => {
                   <div className="truncate text-xs font-semibold text-sidebar-primary-foreground">
                     {authUser?.displayName || currentProfile.name}
                   </div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-sidebar-muted">
+                  <div className="mt-1 flex items-center gap-2 text-xs text-sidebar-muted">
                     <span className="font-mono lowercase">@{authUser?.username || 'user'}</span>
                     <span>·</span>
                     <span className="truncate">{currentProfile.title}</span>
@@ -378,15 +374,15 @@ export const MainLayout: React.FC = () => {
                   await logout();
                   exitToGateway();
                 }}
-                className="w-full flex items-center justify-center gap-2 rounded-lg border border-sidebar-border bg-sidebar-accent/80 py-2 text-xs font-medium text-sidebar-muted hover:text-rose-400 hover:border-rose-500/30 hover:bg-rose-500/10 transition cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 rounded-lg border border-sidebar-border bg-sidebar-accent/80 py-2 text-xs font-medium text-sidebar-muted hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                 title="Sign out and return to sign in"
               >
-                <LogOut className="size-3.5" />
+                <LogOut className="size-4" />
                 <span>Sign out</span>
               </button>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 px-1 text-[10px] text-sidebar-muted">
+            <div className="mt-4 flex items-center gap-2 px-1 text-xs text-sidebar-muted">
               <span className="size-1.5 rounded-full bg-status-green" /> Bengaluru region · Active session
             </div>
           </div>
@@ -404,32 +400,27 @@ export const MainLayout: React.FC = () => {
         {/* Main Content Area */}
         <main className="min-w-0 flex-1 bg-background flex flex-col">
           {/* Header */}
-          <header className="grid min-h-[68px] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border bg-card px-3 sm:min-h-[76px] sm:px-6 lg:px-8">
+          <header className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border bg-card px-3 sm:min-h-16 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <button
-                className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted lg:hidden cursor-pointer"
+                className="p-2 rounded-lg text-muted-foreground hover:bg-muted lg:hidden cursor-pointer"
                 onClick={() => setIsSidebarOpen(true)}
-                aria-label="Open navigation"
+                aria-label="Open navigation" aria-expanded={isSidebarOpen}
               >
                 <Menu className="size-5" />
               </button>
               <div className="min-w-0">
-                <div className="hidden items-center gap-2 text-xs text-muted-foreground min-[390px]:flex">
-                  <span className="font-medium text-primary">Bengaluru</span>
-                  <span>/</span>
-                  <span>{navItems.find((n) => n.label === activeNav) ? t(navItems.find((n) => n.label === activeNav)!.labelKey, activeNav) : activeNav}</span>
-                </div>
-                <h1 className="truncate font-display text-lg font-bold sm:mt-1 sm:text-[23px]">
+                <h1 className="truncate font-display text-lg font-semibold sm:mt-1 sm:text-xl">
                   {navItems.find((n) => n.label === activeNav) ? t(navItems.find((n) => n.label === activeNav)!.labelKey, activeNav) : activeNav}
                 </h1>
-                <span className="hidden text-[10px] font-semibold text-muted-foreground sm:block">
-                  {workspaceLabel} <span className="mx-1 text-border">·</span> {t('nav.demo_env', 'Demo environment')}
+                <span className="block text-xs text-muted-foreground">
+                  Bengaluru · {t('nav.demo_env', 'Demo environment')}
                 </span>
               </div>
             </div>
 
             {/* Right Controls */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               {/* IST Clock */}
               <div className="hidden items-center gap-2 border-r border-border pr-3 text-xs text-muted-foreground md:flex">
                 <Clock3 className="size-4 text-muted-foreground" />
@@ -438,25 +429,26 @@ export const MainLayout: React.FC = () => {
               </div>
 
               {/* Simulation controls are dispatcher-only. */}
-              {userRole === 'admin' && (
+              {userRole === 'admin' && !['Live operations', 'Fleet control'].includes(activeNav) && (
                 <button
                   onClick={handleInjectEmergency}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition cursor-pointer shadow-sm"
+                  className="hidden lg:inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer shadow-sm"
                   title="Simulate incoming emergency incident"
                 >
-                  <Zap className="size-3.5 text-safety-orange" />
+                  <Zap className="size-4 text-safety-orange" />
                   <span className="hidden sm:inline">{t('nav.new_intake', 'New intake')}</span>
                 </button>
               )}
 
               {/* Multilingual Selector */}
               <div className="relative flex items-center gap-1">
-                <div className="flex items-center rounded-lg border border-border bg-card p-0.5 text-xs font-mono font-bold">
+                <div className="flex items-center rounded-lg border border-border bg-card p-1 text-xs font-mono font-semibold">
                   {(['en', 'kn', 'hi'] as LanguageCode[]).map((lang) => (
                     <button
                       key={lang}
+                      aria-pressed={language === lang}
                       onClick={() => setLanguage(lang)}
-                      className={`px-2 py-1 rounded transition cursor-pointer ${
+                      className={`hidden sm:block px-2 py-1 rounded-md transition-colors cursor-pointer ${
                         language === lang
                           ? 'bg-primary text-primary-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground'
@@ -471,12 +463,12 @@ export const MainLayout: React.FC = () => {
                 <div className="relative">
                   <button
                     onClick={() => setIsLangDropdownOpen((prev) => !prev)}
-                    className="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-border bg-card text-xs font-bold text-foreground hover:bg-muted transition cursor-pointer shadow-sm"
+                    className="flex items-center gap-1 px-2 py-2 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer shadow-sm"
                     title="All 23 Indian Languages"
-                    aria-label="Select Indian Language"
+                    aria-label="Select Indian Language" aria-expanded={isLangDropdownOpen}
                   >
-                    <Languages className="size-3.5 text-primary" />
-                    <span className="hidden sm:inline font-mono text-[10px]">{language.toUpperCase()}</span>
+                    <Languages className="size-4 text-primary" />
+                    <span className="hidden sm:inline font-mono text-xs">{language.toUpperCase()}</span>
                     <ChevronDown className="size-3 text-muted-foreground" />
                   </button>
 
@@ -487,8 +479,8 @@ export const MainLayout: React.FC = () => {
                         className="fixed inset-0 z-40"
                         onClick={() => setIsLangDropdownOpen(false)}
                       />
-                      <div className="absolute right-0 mt-1.5 w-64 max-h-72 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100 ring-1 ring-white/10">
-                        <div className="px-2 py-1 text-[10px] font-mono font-bold text-slate-400 uppercase border-b border-slate-800 mb-1 flex items-center justify-between">
+                      <div className="absolute -end-16 sm:end-0 mt-2 w-60 max-h-72 overflow-y-auto rounded-xl border border-border bg-white text-foreground shadow-md p-1 z-50 duration-100 ring-1 ring-white/10">
+                        <div className="px-2 py-1 text-xs font-mono font-semibold text-muted-foreground border-b border-border mb-1 flex items-center justify-between">
                           <span>Pan-India Languages (23)</span>
                           <Languages className="size-3 text-primary" />
                         </div>
@@ -499,20 +491,20 @@ export const MainLayout: React.FC = () => {
                               setLanguage(lang.code);
                               setIsLangDropdownOpen(false);
                             }}
-                            className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-xs font-medium text-left transition cursor-pointer ${
+                            className={`w-full flex items-center justify-between px-2 py-2 rounded-lg text-xs font-medium text-start transition-colors cursor-pointer ${
                               language === lang.code
-                                ? 'bg-primary/20 text-primary font-bold border border-primary/30'
-                                : 'hover:bg-slate-800 text-slate-200 hover:text-white'
+                                ? 'bg-action-soft text-primary font-semibold border border-primary/30'
+                                : 'hover:bg-muted text-foreground'
                             }`}
                           >
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-[10px] text-slate-400 w-6">{lang.code.toUpperCase()}</span>
+                              <span className="font-mono text-xs text-muted-foreground w-6">{lang.code.toUpperCase()}</span>
                               <div>
-                                <span className="font-semibold text-slate-100">{lang.nativeName}</span>
-                                <span className="ml-1 text-[10px] text-slate-400">({lang.name})</span>
+                                <span className="font-semibold text-foreground">{lang.nativeName}</span>
+                                <span className="ml-1 text-xs text-muted-foreground">({lang.name})</span>
                               </div>
                             </div>
-                            {language === lang.code && <Check className="size-3.5 text-primary" />}
+                            {language === lang.code && <Check className="size-4 text-primary" />}
                           </button>
                         ))}
                       </div>
@@ -525,15 +517,15 @@ export const MainLayout: React.FC = () => {
               {/* DPDP Pill */}
               <button
                 onClick={() => setIsDPDPOpen(true)}
-                className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-800/60 bg-emerald-950/30 text-[11px] font-mono font-bold text-emerald-400 hover:bg-emerald-900/30 transition cursor-pointer"
+                className="hidden lg:inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-white text-xs font-mono font-semibold text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
               >
-                <ShieldCheck className="size-3.5" />
+                <ShieldCheck className="size-4" />
                 <span>{t('nav.dpdp_2023', 'DPDP 2023')}</span>
               </button>
 
               {/* Notifications */}
               <button
-                className="relative p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition cursor-pointer"
+                className="relative p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
                 aria-label="Notifications"
                 title="Notifications"
                 onClick={() => setNotice('No critical alert backlogs')}
@@ -548,17 +540,17 @@ export const MainLayout: React.FC = () => {
                   await logout();
                   exitToGateway();
                 }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer shadow-sm"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-card text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shadow-sm"
                 title="Sign out and return to login"
               >
-                <LogOut className="size-3.5" />
+                <LogOut className="size-4" />
                 <span className="hidden xl:inline">{t('nav.sign_out', 'Sign out')}</span>
               </button>
             </div>
           </header>
 
           {/* Body Content - Strictly isolated to userRole */}
-          <div className="flex-1 p-3 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-[1520px] flex-1 p-4 sm:p-6">
             {userRole === 'hospital' ? (
               <HospitalDashboard />
             ) : userRole === 'patient' ? (
@@ -582,18 +574,15 @@ export const MainLayout: React.FC = () => {
               <AboutPaperView />
             ) : (
               <LiveOperationsWorkspace
+                fleetView={activeNav === 'Fleet control'}
                 incidents={incidents}
                 filteredIncidents={filteredIncidents}
-                selectedId={selectedId}
                 selectedIncident={selectedIncident}
-                activeFilter={activeFilter}
                 layersOpen={layersOpen}
                 notice={notice}
                 dispatchedUnits={dispatchedUnits}
-                onSelect={setSelectedId}
-                onFilter={handleFilter}
+                onSelect={(id) => { setSelectedId(id); setActiveFilter('All'); }}
                 onToggleLayers={() => setLayersOpen((open) => !open)}
-                onDispatch={handleDispatch}
                 onNotice={setNotice}
                 onNewIntake={handleInjectEmergency}
                 onFleet={() => setActiveNav('Fleet control')}
@@ -601,6 +590,8 @@ export const MainLayout: React.FC = () => {
               />
             )}
           </div>
+          <CookieConsentManager onOpenLegal={setPolicy} />
+          {policy && <LegalNoticePanel kind={policy} onClose={() => setPolicy(null)} />}
         </main>
       </div>
 
@@ -611,137 +602,155 @@ export const MainLayout: React.FC = () => {
 };
 
 function LiveOperationsWorkspace({
+  fleetView,
   incidents,
   filteredIncidents,
-  selectedId,
   selectedIncident,
-  activeFilter,
   layersOpen,
   notice,
   dispatchedUnits,
   onSelect,
-  onFilter,
   onToggleLayers,
-  onDispatch,
   onNotice,
   onNewIntake,
   onFleet,
   onPrivacy,
 }: {
+  fleetView: boolean;
   incidents: Incident[];
   filteredIncidents: Incident[];
-  selectedId: string;
   selectedIncident: Incident;
-  activeFilter: Priority | 'All';
   layersOpen: boolean;
   notice: string;
   dispatchedUnits: Record<string, boolean>;
   onSelect: (id: string) => void;
-  onFilter: (filter: Priority | 'All') => void;
   onToggleLayers: () => void;
-  onDispatch: () => void;
   onNotice: (message: string) => void;
   onNewIntake: () => void;
   onFleet: () => void;
   onPrivacy: () => void;
 }) {
-  const availableUnits = 14;
-  const totalBeds = 31;
+  const { responders, hospitals } = useResqLink();
+  const availableUnits = responders.filter(unit => unit.isAvailable).length;
+  const totalBeds = hospitals.reduce((sum, hospital) => sum + hospital.icuBedsAvailable, 0);
+  const fleetGroups = [
+    ['ALS_AMBULANCE', 'ALS ambulances'],
+    ['BLS_AMBULANCE', 'BLS ambulances'],
+    ['FIRST_RESPONDER_BIKE', 'Rapid response bikes'],
+    ['TRAUMA_MOBILE_ICU', 'Mobile ICU'],
+  ] as const;
   const criticalCount = incidents.filter((incident) => incident.priority === 'Critical').length;
   const dispatchedCount = Object.values(dispatchedUnits).filter(Boolean).length;
 
+  const [showUnits, setShowUnits] = useState(true);
+  const [showHospitals, setShowHospitals] = useState(true);
+  const [showTraffic, setShowTraffic] = useState(true);
+
   return (
     <div className="space-y-5">
-      <section className="rounded-xl border border-slate-800 bg-[#111827] p-4 text-slate-100 shadow-xl sm:p-5">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-400">
-              <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,0.12)]" />
-              Network posture · nominal
-            </div>
-            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight">Live operations</h2>
-            <p className="mt-1 text-sm text-slate-400">Situational awareness across Bengaluru response zones. Triage decisions live in Incident queue.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 font-semibold text-slate-300">{notice}</span>
-            <button onClick={onNewIntake} className="inline-flex items-center gap-1.5 rounded-md bg-safety-orange px-3 py-2 font-bold text-white transition hover:bg-orange-600 active:scale-[0.98] cursor-pointer">
-              <Zap className="size-3.5" /> Simulate intake
-            </button>
-          </div>
+      <section className="panel">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          <p role="status" className="text-sm text-muted-foreground">{notice}</p>
+          <button onClick={onNewIntake} className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-medium text-white hover:bg-orange-900">
+            <Zap className="size-4" /> Simulate intake
+          </button>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-800 bg-slate-800 sm:grid-cols-4">
-          <OpsMetric label="Critical now" value={`${criticalCount}`} detail="Needs triage" tone="text-red-300" />
-          <OpsMetric label="Fleet ready" value={`${availableUnits}/22`} detail="64% availability" tone="text-blue-300" />
-          <OpsMetric label="ICU capacity" value={`${totalBeds}`} detail="Beds network-wide" tone="text-emerald-300" />
-          <OpsMetric label="Dispatches today" value={`${dispatchedCount + 18}`} detail="Since 06:00 IST" tone="text-amber-300" />
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-b-xl bg-border sm:grid-cols-4">
+          <OpsMetric label="Critical incidents" value={String(criticalCount)} detail="Need triage" />
+          <OpsMetric label="Fleet ready" value={availableUnits + ' / ' + responders.length} detail="Available units" />
+          <OpsMetric label="ICU beds" value={String(totalBeds)} detail="Across hospitals" />
+          <OpsMetric label="Dispatches today" value={String(dispatchedCount + 18)} detail="Since 06:00 IST" />
         </div>
       </section>
 
-      <div className="grid gap-5 2xl:grid-cols-[minmax(0,1.5fr)_minmax(330px,0.7fr)]">
-        <section className="overflow-hidden rounded-xl border border-slate-800 bg-[#0b1220] shadow-xl">
-          <div className="flex flex-col gap-3 border-b border-slate-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div className="grid items-start gap-5 min-[1160px]:grid-cols-[minmax(0,1fr)_324px]">
+        <section className="panel">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-display text-sm font-bold text-white">Response map</h3>
-                <span className="rounded bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">LIVE FEED</span>
-              </div>
-              <p className="mt-1 text-xs text-slate-500">Bengaluru metropolitan response grid · {incidents.length} tracked incidents</p>
+              <h3>Response map</h3>
+              <p className="text-xs text-muted-foreground">Illustrative routes · {incidents.length} incidents</p>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <button onClick={onToggleLayers} className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer">
-                  <Layers3 className="size-3.5" /> Layers <ChevronDown className="size-3.5" />
-                </button>
-                {layersOpen && <div className="absolute right-0 top-10 z-20 w-48 space-y-1 rounded-md border border-slate-700 bg-slate-900 p-2 text-xs text-slate-300 shadow-2xl">
-                  {['Traffic flow', 'Hospital capacity', 'Available units'].map((layer) => <label key={layer} className="flex items-center gap-2 rounded px-2 py-2 hover:bg-slate-800"><input type="checkbox" defaultChecked className="accent-orange-500" />{layer}</label>)}
-                </div>}
-              </div>
-              <button onClick={() => onNotice('Map centered on active response zones')} className="rounded-md border border-slate-700 p-2 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer" aria-label="Center map"><Crosshair className="size-4" /></button>
+            <div className="relative flex items-center gap-2">
+              <button aria-expanded={layersOpen} onClick={onToggleLayers} className="flex items-center gap-2 rounded-lg border border-border p-2 text-xs hover:bg-muted">
+                <Layers3 className="size-4" /> Layers
+              </button>
+              {layersOpen && <div className="absolute end-0 top-10 z-20 w-48 space-y-3 rounded-lg border border-border bg-white p-4 text-sm shadow-md">
+                <label className="flex gap-2"><input type="checkbox" checked={showTraffic} onChange={() => setShowTraffic(!showTraffic)} />Traffic</label>
+                <label className="flex gap-2"><input type="checkbox" checked={showHospitals} onChange={() => setShowHospitals(!showHospitals)} />Receiving hospital</label>
+                <label className="flex gap-2"><input type="checkbox" checked={showUnits} onChange={() => setShowUnits(!showUnits)} />Response unit</label>
+              </div>}
+              <button onClick={() => { onSelect(initialIncidents[0].id); onNotice('Showing HSR Layout'); }} className="rounded-lg border border-border p-2 hover:bg-muted" aria-label="Reset map selection"><Crosshair className="size-4" /></button>
             </div>
           </div>
-          <div className="relative h-[300px] bg-map-surface sm:h-[420px]">
-            <MapIllustration selectedId={selectedId} onSelect={onSelect} />
-            <div className="absolute left-3 top-3 rounded-md border border-slate-700 bg-slate-950/90 p-3 text-[10px] text-slate-300 shadow-lg">
-              <div className="mb-2 font-bold uppercase tracking-wider text-slate-500">Operational layers</div>
-              <div className="space-y-1.5"><LegendDot color="bg-safety-orange" label="Critical incident" /><LegendDot color="bg-primary" label="Available unit" /><LegendDot color="bg-status-green" label="Receiving hospital" /></div>
+          <ResponseMap selectedId={selectedIncident.id} onSelect={onSelect} showUnits={showUnits} showHospitals={showHospitals} />
+          <div className="flex flex-wrap justify-between gap-2 border-y border-border p-3 text-xs text-muted-foreground">
+            <span>Select an incident to see its route</span>
+            {showTraffic && <span>Moderate traffic · 96% coverage</span>}
+          </div>
+          <div className="space-y-2 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3>{selectedIncident.type}</h3>
+              <span className="font-mono text-xs">{selectedIncident.id} · ETA {selectedIncident.eta}</span>
             </div>
-            <div className="absolute bottom-3 right-3 rounded-md border border-slate-700 bg-slate-950/90 px-3 py-2 text-[10px] text-slate-400">Traffic <span className="font-bold text-amber-300">moderate</span> · Coverage <span className="font-bold text-emerald-300">96%</span></div>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span>{selectedIncident.location}</span>
+              <span className="route-link">{selectedIncident.unit}</span>
+              <span>{selectedIncident.hospital}</span>
+            </div>
           </div>
         </section>
 
-        <aside className="space-y-5">
-          <section className="rounded-xl border border-border bg-card shadow-[0_10px_30px_-24px_var(--color-shadow)]">
+        <aside className={fleetView ? 'space-y-5 max-[1159px]:order-first' : 'space-y-5'}>
+          <section className="rounded-xl border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-4 py-4">
-              <div><h3 className="font-display text-sm font-bold">Network readiness</h3><p className="mt-1 text-xs text-muted-foreground">Resources available for the next call</p></div>
-              <button onClick={onFleet} className="text-xs font-semibold text-primary hover:underline cursor-pointer">Fleet control <ArrowUpRight className="inline size-3.5" /></button>
+              <div><h3 className="font-display text-sm font-semibold">Network readiness</h3><p className="mt-1 text-xs text-muted-foreground">Available units</p></div>
+              {!fleetView && <button onClick={onFleet} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline">Fleet control <ArrowUpRight className="inline size-4" /></button>}
             </div>
             <div className="space-y-4 p-4">
-              <ReadinessBar label="ALS ambulances" value="6 / 8" percent={75} tone="bg-primary" />
-              <ReadinessBar label="BLS ambulances" value="8 / 12" percent={67} tone="bg-safety-orange" />
-              <ReadinessBar label="Rapid response bikes" value="4 / 6" percent={66} tone="bg-status-green" />
+              {fleetGroups.map(([type, label]) => {
+                const group = responders.filter(unit => unit.type === type);
+                const ready = group.filter(unit => unit.isAvailable).length;
+                return <ReadinessBar key={type} label={label} ready={ready} total={group.length} />;
+              })}
               <div className="grid grid-cols-2 gap-2 border-t border-border pt-3 text-xs"><InfoCell label="Dispatch latency" value="420 ms" /><InfoCell label="CAD coverage" value="96%" /></div>
             </div>
           </section>
 
-          <section className="rounded-xl border border-border bg-card shadow-[0_10px_30px_-24px_var(--color-shadow)]">
-            <div className="border-b border-border px-4 py-4"><h3 className="font-display text-sm font-bold">Network events</h3><p className="mt-1 text-xs text-muted-foreground">Recent signals, not a triage queue</p></div>
-            <div className="divide-y divide-border">{activities.slice(0, 4).map((activity) => { const Icon = activity.icon; return <div key={activity.text} className="flex items-center gap-3 px-4 py-3"><Icon className={`size-4 ${activity.tone}`} /><span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{activity.text}</span><span className="text-[10px] text-muted-foreground/70">{activity.time}</span></div>; })}</div>
-            <button onClick={onPrivacy} className="w-full border-t border-border px-4 py-3 text-left text-[11px] font-semibold text-muted-foreground hover:bg-muted cursor-pointer">Audit chain synced · View governance records <ArrowUpRight className="inline size-3.5" /></button>
+          <section className="rounded-xl border border-border bg-card">
+            <div className="border-b border-border px-4 py-4"><h3 className="font-display text-sm font-semibold">Dispatch activity</h3><p className="mt-1 text-xs text-muted-foreground">Recent dispatch and hospital updates</p></div>
+            <div className="divide-y divide-border">{activities.slice(0, 4).map((activity) => { const Icon = activity.icon; return <div key={activity.text} className="flex items-center gap-3 px-4 py-3"><Icon className="size-4 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 text-xs text-muted-foreground">{activity.text}</span><span className="text-xs text-muted-foreground">{activity.time}</span></div>; })}</div>
+            <button onClick={onPrivacy} className="w-full border-t border-border px-4 py-3 text-start text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer">View privacy notice <ArrowUpRight className="inline size-4" /></button>
           </section>
         </aside>
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-[10px] text-muted-foreground"><span>Demo operations feed · simulated Bengaluru data</span><span>{filteredIncidents.length} incidents currently visible in triage filters</span></footer>
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-muted-foreground"><span>Demo operations feed · simulated Bengaluru data</span><span>{filteredIncidents.length} incidents currently visible in triage filters</span></footer>
     </div>
   );
 }
 
-function OpsMetric({ label, value, detail, tone }: { label: string; value: string; detail: string; tone: string }) {
-  return <div className="bg-[#111827] p-3 sm:p-4"><div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</div><div className={`mt-2 font-mono text-xl font-bold ${tone}`}>{value}</div><div className="mt-1 text-[10px] text-slate-500">{detail}</div></div>;
+function OpsMetric({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <div className="bg-white p-4">
+      <div className="text-sm text-muted-foreground">{label}</div>
+      <div className="my-1 text-2xl font-medium">{value}</div>
+      <div className="text-xs text-muted-foreground">{detail}</div>
+    </div>
+  );
 }
 
-function ReadinessBar({ label, value, percent, tone }: { label: string; value: string; percent: number; tone: string }) {
-  return <div><div className="flex items-center justify-between text-xs"><span className="font-semibold text-foreground">{label}</span><span className="font-mono text-muted-foreground">{value}</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${tone}`} style={{ width: `${percent}%` }} /></div></div>;
+function ReadinessBar({ label, ready, total }: { label: string; ready: number; total: number }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium">{label}</span>
+        <span className="font-mono text-muted-foreground">{ready} / {total}</span>
+      </div>
+      <div className="mt-2 h-1 overflow-hidden rounded bg-muted">
+        <div className="h-full bg-slate-600" style={{ width: (total ? 100 * ready / total : 0) + '%' }} />
+      </div>
+    </div>
+  );
 }
 
 function IncidentQueueWorkspace({
@@ -769,21 +778,16 @@ function IncidentQueueWorkspace({
 }) {
   return (
     <div className="space-y-5">
-      <section className="rounded-lg border border-border bg-card p-4 shadow-[0_10px_30px_-24px_var(--color-shadow)] sm:p-5">
+      <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-safety-orange">
-              <Siren className="size-4" />
-              TRIAGE WORKSPACE
-            </div>
-            <h2 className="mt-1 font-display text-xl font-bold">Incident queue</h2>
             <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-              Review, prioritise and dispatch active emergency requests. The live map is available under Live operations.
+              Select an incident to review the details and assign a unit.
             </p>
           </div>
           <div className="rounded-md bg-muted px-3 py-2 text-right">
-            <div className="text-2xl font-bold leading-none">{totalIncidents}</div>
-            <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">active requests</div>
+            <div className="text-2xl font-semibold leading-none">{totalIncidents}</div>
+            <div className="mt-1 text-xs font-semibold text-muted-foreground">active requests</div>
           </div>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2 border-t border-border pt-4 sm:grid-cols-4">
@@ -796,8 +800,9 @@ function IncidentQueueWorkspace({
           {(['All', 'Critical', 'Moderate', 'Minor'] as const).map((filter) => (
             <button
               key={filter}
+              aria-pressed={activeFilter === filter}
               onClick={() => onFilter(filter)}
-              className={`rounded-md border px-3 py-2 text-xs font-bold transition cursor-pointer ${
+              className={`rounded-md border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 activeFilter === filter
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -809,10 +814,10 @@ function IncidentQueueWorkspace({
         </div>
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-        <section className="overflow-hidden rounded-lg border border-border bg-card shadow-[0_10px_30px_-24px_var(--color-shadow)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
+        <section className="overflow-hidden rounded-lg border border-border bg-card">
           <div className="border-b border-border px-4 py-4">
-            <h3 className="font-display text-sm font-bold">Requests awaiting action</h3>
+            <h3 className="font-display text-sm font-semibold">Requests awaiting action</h3>
             <p className="mt-1 text-xs text-muted-foreground">Sorted by triage priority and arrival time</p>
           </div>
           <div className="divide-y divide-border">
@@ -829,23 +834,23 @@ function IncidentQueueWorkspace({
           </div>
         </section>
 
-        <section className="rounded-lg border border-border bg-card shadow-[0_10px_30px_-24px_var(--color-shadow)]">
+        <section className="rounded-lg border border-border bg-card">
           <div className="border-b border-border px-4 py-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="font-display text-sm font-bold">Selected request</h3>
+                <h3 className="font-display text-sm font-semibold">Selected request</h3>
                 <p className="mt-1 text-xs text-muted-foreground">{selectedIncident.id} · {selectedIncident.time}</p>
               </div>
-              <span className={`rounded px-2 py-1 text-[10px] font-bold uppercase ${priorityClass(selectedIncident.priority)}`}>
+              <span className={`rounded px-2 py-1 text-xs font-semibold  ${priorityClass(selectedIncident.priority)}`}>
                 {selectedIncident.priority}
               </span>
             </div>
           </div>
           <div className="space-y-4 p-4">
             <div>
-              <h4 className="text-base font-bold">{selectedIncident.type}</h4>
-              <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground">
-                <MapPin className="mt-0.5 size-3.5 shrink-0 text-safety-orange" />
+              <h4 className="text-base font-semibold">{selectedIncident.type}</h4>
+              <p className="mt-1 flex items-start gap-2 text-xs text-muted-foreground">
+                <MapPin className="mt-1 size-4 shrink-0 text-safety-orange" />
                 {selectedIncident.location}
               </p>
             </div>
@@ -856,14 +861,14 @@ function IncidentQueueWorkspace({
               <InfoCell label="ETA" value={selectedIncident.eta} />
             </div>
             <div className="rounded-md bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
-              <span className="font-bold text-foreground">Dispatch note: </span>{selectedIncident.detail}
+              <span className="font-semibold text-foreground">Dispatch note: </span>{selectedIncident.detail}
             </div>
             <div className="flex items-center justify-between border-y border-border py-3">
               <div className="flex items-center gap-2">
                 <Ambulance className="size-4 text-primary" />
                 <div>
-                  <div className="text-xs font-bold">{selectedIncident.unit}</div>
-                  <div className="text-[10px] text-muted-foreground">Assigned response unit</div>
+                  <div className="route-link text-xs font-semibold">{selectedIncident.unit}</div>
+                  <div className="text-xs text-muted-foreground">Assigned response unit</div>
                 </div>
               </div>
               <div className="text-right text-xs text-muted-foreground">{selectedIncident.hospital}</div>
@@ -871,7 +876,7 @@ function IncidentQueueWorkspace({
             <button
               onClick={onDispatch}
               disabled={dispatched}
-              className={`h-10 w-full rounded-md text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
+              className={`h-10 w-full rounded-md text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 dispatched ? 'bg-status-green text-white' : 'bg-safety-orange text-safety-orange-foreground hover:bg-safety-orange/90'
               }`}
             >
@@ -885,57 +890,15 @@ function IncidentQueueWorkspace({
 }
 
 function QueueSignal({ label, value, tone }: { label: string; value: string; tone: string }) {
-  return <div className={`rounded-md px-3 py-2 ${tone}`}><div className="text-lg font-bold leading-none">{value}</div><div className="mt-1 text-[10px] font-semibold uppercase tracking-wide opacity-75">{label}</div></div>;
+  return <div className={`rounded-md px-3 py-2 ${tone}`}><div className="text-lg font-semibold leading-none">{value}</div><div className="mt-1 text-xs font-semibold opacity-75">{label}</div></div>;
 }
 
 export default function App() {
   return (
     <ResqLinkProvider>
       <PWAInstallPrompt />
-      <CookieConsentManager />
       <MainLayout />
     </ResqLinkProvider>
-  );
-}
-
-// Sub-components matching reslink-redux
-function MetricCard({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  tone,
-  trend,
-}: {
-  icon: typeof Activity;
-  label: string;
-  value: string;
-  sub: string;
-  tone: 'orange' | 'blue' | 'green' | 'violet';
-  trend: string;
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-card p-4 shadow-[0_10px_30px_-24px_var(--color-shadow)] sm:p-5">
-      <div className="flex items-start justify-between">
-        <div
-          className={`flex size-8 items-center justify-center rounded-md ${
-            tone === 'orange'
-              ? 'bg-safety-orange-soft text-safety-orange'
-              : tone === 'blue'
-              ? 'bg-primary/10 text-primary'
-              : tone === 'green'
-              ? 'bg-status-green-soft text-status-green'
-              : 'bg-chart-violet-soft text-chart-violet'
-          }`}
-        >
-          <Icon className="size-4" />
-        </div>
-        <span className="hidden text-[9px] font-semibold text-muted-foreground sm:block">{trend}</span>
-      </div>
-      <div className="mt-4 font-display text-xl font-bold tracking-[-0.04em] sm:text-2xl">{value}</div>
-      <div className="mt-1 text-xs font-semibold text-foreground">{label}</div>
-      <div className="mt-1 text-[10px] text-muted-foreground">{sub}</div>
-    </div>
   );
 }
 
@@ -950,14 +913,15 @@ function IncidentRow({
 }) {
   return (
     <button
-      className={`w-full border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/60 cursor-pointer ${
+      className={`w-full border-b border-border px-4 py-3 text-start transition-colors last:border-b-0 hover:bg-muted/60 cursor-pointer ${
         selected ? 'bg-primary/5 shadow-[inset_3px_0_0_var(--color-primary)]' : ''
       }`}
+      aria-pressed={selected}
       onClick={onClick}
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-start gap-3">
         <span
-          className={`mt-1.5 size-2 shrink-0 rounded-full ${
+          className={`mt-2 size-2 shrink-0 rounded-full ${
             incident.priority === 'Critical'
               ? 'bg-safety-orange'
               : incident.priority === 'Moderate'
@@ -967,11 +931,11 @@ function IncidentRow({
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-xs font-bold">{incident.type}</span>
-            <span className="shrink-0 text-[10px] text-muted-foreground">{incident.time}</span>
+            <span className="truncate text-xs font-semibold">{incident.type}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">{incident.time}</span>
           </div>
-          <div className="mt-1 truncate text-[11px] text-muted-foreground">{incident.location}</div>
-          <div className="mt-1.5 flex items-center gap-2 text-[10px] text-muted-foreground">
+          <div className="mt-1 truncate text-xs text-muted-foreground">{incident.location}</div>
+          <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
             <span className="font-semibold text-foreground">{incident.id}</span>
             <span>·</span>
             <span>{incident.distance}</span>
@@ -979,55 +943,6 @@ function IncidentRow({
         </div>
       </div>
     </button>
-  );
-}
-
-function FleetItem({
-  label,
-  value,
-  percent,
-  tone,
-  icon: Icon,
-}: {
-  label: string;
-  value: string;
-  percent: number;
-  tone: 'primary' | 'orange' | 'green';
-  icon: typeof Ambulance;
-}) {
-  return (
-    <div>
-      <div className="flex items-center gap-2">
-        <div
-          className={`flex size-7 items-center justify-center rounded ${
-            tone === 'primary'
-              ? 'bg-primary/10 text-primary'
-              : tone === 'orange'
-              ? 'bg-safety-orange-soft text-safety-orange'
-              : 'bg-status-green-soft text-status-green'
-          }`}
-        >
-          <Icon className="size-3.5" />
-        </div>
-        <span className="truncate text-[10px] font-semibold text-muted-foreground">{label}</span>
-      </div>
-      <div className="mt-3 flex items-end justify-between">
-        <span className="font-display text-sm font-bold">{value}</span>
-        <span className="text-[10px] text-muted-foreground">{percent}%</span>
-      </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div
-          className={`h-full rounded-full ${
-            tone === 'primary'
-              ? 'bg-primary'
-              : tone === 'orange'
-              ? 'bg-safety-orange'
-              : 'bg-status-green'
-          }`}
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-    </div>
   );
 }
 
@@ -1041,21 +956,12 @@ function InfoCell({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-md border border-border p-2.5">
-      <div className="text-[9px] font-semibold uppercase text-muted-foreground">{label}</div>
-      <div className="mt-1 flex min-w-0 items-center gap-1 break-words text-[11px] font-bold">
+    <div className="min-w-0 rounded-md border border-border p-3">
+      <div className="text-xs font-semibold text-muted-foreground">{label}</div>
+      <div className="mt-1 flex min-w-0 items-center gap-1 break-words text-xs font-semibold">
         {icon}
         {value}
       </div>
-    </div>
-  );
-}
-
-function LegendDot({ color, label }: { color: string; label: string }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className={`size-2 rounded-full ${color}`} />
-      {label}
     </div>
   );
 }
@@ -1066,81 +972,4 @@ function priorityClass(priority: Priority) {
     : priority === 'Moderate'
     ? 'bg-chart-yellow-soft text-chart-yellow-foreground'
     : 'bg-status-green-soft text-status-green';
-}
-
-function MapIllustration({
-  selectedId,
-  onSelect,
-}: {
-  selectedId: string;
-  onSelect: (id: string) => void;
-}) {
-  const markers = [
-    { id: 'RSQ-2841', x: 55, y: 54, critical: true },
-    { id: 'RSQ-2839', x: 70, y: 26, critical: true },
-    { id: 'RSQ-2837', x: 40, y: 68, critical: false },
-    { id: 'RSQ-2834', x: 24, y: 36, critical: false },
-  ];
-
-  return (
-    <svg viewBox="0 0 900 490" className="absolute inset-0 h-full w-full" role="img" aria-label="Operational response map of Bengaluru">
-      <rect width="900" height="490" fill="var(--color-map-surface)" />
-      <g className="fill-none stroke-map-road" strokeWidth="12" strokeLinecap="round">
-        <path d="M-40 70 C160 120 280 35 470 115 S730 240 940 160" />
-        <path d="M-20 410 C160 350 300 420 420 315 S650 260 920 350" />
-        <path d="M120 -30 C170 100 250 150 220 280 S270 420 320 520" />
-        <path d="M625 -20 C590 130 690 170 625 290 S700 430 680 520" />
-      </g>
-      <g className="fill-none stroke-map-minor" strokeWidth="5" strokeLinecap="round">
-        <path d="M-20 190 C180 160 285 220 440 200 S700 80 930 95" />
-        <path d="M40 300 C220 280 320 330 500 255 S690 220 930 260" />
-        <path d="M405 -20 C370 90 420 150 390 250 S430 380 410 520" />
-        <path d="M790 -20 C730 105 800 180 760 300 S820 430 790 520" />
-      </g>
-      <g className="fill-none stroke-map-route" strokeWidth="3" strokeDasharray="7 8">
-        <path d="M495 265 L360 333" />
-        <path d="M495 265 L630 127" />
-      </g>
-      <g className="fill-map-label text-[12px] font-semibold">
-        <text x="88" y="76">Rajajinagar</text>
-        <text x="542" y="82">Indiranagar</text>
-        <text x="334" y="232">Koramangala</text>
-        <text x="122" y="365">Jayanagar</text>
-        <text x="730" y="318">Whitefield</text>
-        <text x="480" y="455">Bengaluru urban response zone</text>
-      </g>
-      {markers.map((marker) => (
-        <g key={marker.id} className="cursor-pointer" onClick={() => onSelect(marker.id)}>
-          <circle
-            cx={`${marker.x}%`}
-            cy={`${marker.y}%`}
-            r={marker.id === selectedId ? 20 : 14}
-            className={marker.id === selectedId ? 'fill-primary/15 stroke-primary' : 'fill-transparent stroke-transparent'}
-            strokeWidth="2"
-          />
-          <circle
-            cx={`${marker.x}%`}
-            cy={`${marker.y}%`}
-            r="7"
-            className={marker.critical ? 'fill-safety-orange stroke-card' : 'fill-chart-yellow stroke-card'}
-            strokeWidth="3"
-          />
-          <circle cx={`${marker.x}%`} cy={`${marker.y}%`} r="2" className="fill-card" />
-        </g>
-      ))}
-      {[{ x: 62, y: 42 }, { x: 34, y: 40 }, { x: 48, y: 78 }, { x: 79, y: 58 }, { x: 17, y: 61 }].map((unit, index) => (
-        <g key={index}>
-          <circle cx={`${unit.x}%`} cy={`${unit.y}%`} r="7" className="fill-primary stroke-card" strokeWidth="3" />
-          <path d={`M${unit.x * 9 - 5} ${unit.y * 4.9 - 7} l5 7 l-5 7 l-5 -7 z`} className="fill-primary/70" />
-        </g>
-      ))}
-      {[{ x: 52, y: 30 }, { x: 80, y: 38 }, { x: 28, y: 76 }].map((hospital, index) => (
-        <g key={index}>
-          <circle cx={`${hospital.x}%`} cy={`${hospital.y}%`} r="7" className="fill-status-green stroke-card" strokeWidth="3" />
-          <path d={`M${hospital.x * 9 - 3} ${hospital.y * 4.9 - 3} h6 v6 h-6 z`} className="fill-card" />
-          <path d={`M${hospital.x * 9 - 1} ${hospital.y * 4.9 - 5} h2 v10 h-2 z`} className="fill-card" />
-        </g>
-      ))}
-    </svg>
-  );
 }

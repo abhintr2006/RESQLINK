@@ -13,8 +13,6 @@ import {
   Check,
   X,
   FileCheck2,
-  Sparkles,
-  QrCode,
 } from 'lucide-react';
 
 export const DigitalHealthCard: React.FC = () => {
@@ -88,57 +86,57 @@ export const DigitalHealthCard: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* ABHA National Health Card - Double Bezel */}
-      <div className="double-bezel shadow-2xl">
-        <div className="double-bezel-inner p-4 sm:p-5 bg-slate-950 relative overflow-hidden">
+
+      <div className="panel">
+        <div className="panel-body p-4 sm:p-5 bg-card relative overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-4 relative z-10">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-600 via-rose-700 to-amber-600 flex flex-col items-center justify-center text-white font-mono font-extrabold shadow-lg">
+              <div className="w-14 h-14 shrink-0 rounded-xl bg-foreground flex flex-col items-center justify-center text-white font-semibold">
                 <span className="text-xl leading-none">{patientProfile.bloodGroup.split(' ')[0]}</span>
-                <span className="text-[8px] uppercase tracking-widest opacity-90">BLOOD</span>
+                <span className="text-xs opacity-90">Blood</span>
               </div>
-              <div className="space-y-0.5 font-mono">
+              <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-white">{patientProfile.name}</h2>
-                  <span className="px-2 py-0.2 rounded text-[9px] font-bold bg-emerald-950/80 border border-emerald-700/80 text-emerald-300 flex items-center gap-1">
-                    <FileCheck2 className="w-3 h-3 text-emerald-400" /> ABHA LINKED
+                  <h2 className="text-lg font-semibold text-foreground">{patientProfile.name}</h2>
+                  <span className="px-2 py-1 rounded text-xs font-semibold bg-ready-soft border border-border text-ready flex items-center gap-1">
+                    <FileCheck2 className="w-4 h-4 text-ready" /> ABHA linked
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">
-                  ABHA ID: <span className="font-bold text-white tracking-wider">{patientProfile.abhaId}</span>
+                <p className="text-xs text-muted-foreground">
+                  ABHA ID: <span className="font-semibold text-foreground">{patientProfile.abhaId}</span>
                 </p>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   {patientProfile.age} Yrs &bull; {patientProfile.gender} &bull; Emergency Auto-Decryption on SOS
                 </p>
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex items-center gap-2 font-mono">
+            <div className="flex items-center gap-2">
               {!isEditing ? (
                 <button
                   onClick={() => {
                     setEditForm(patientProfile);
                     setIsEditing(true);
                   }}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 rounded-xl text-xs font-bold transition cursor-pointer shadow-sm active:scale-95"
+                  className="flex items-center gap-2 px-3 py-2 bg-white hover:bg-muted text-foreground border border-border rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <Edit3 className="w-3.5 h-3.5 text-rose-400" />
-                  <span>EDIT MEDICAL CARD</span>
+                  <Edit3 className="w-4 h-4 text-critical" />
+                  <span>Edit medical card</span>
                 </button>
               ) : (
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handleCancel}
-                    className="flex items-center gap-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition cursor-pointer"
+                    className="flex items-center gap-1 px-3 py-2 bg-white hover:bg-muted text-muted-foreground rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" /> CANCEL
+                    <X className="w-4 h-4" /> Cancel
                   </button>
                   <button
                     onClick={handleSave}
-                    className="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/30 transition cursor-pointer"
+                    className="flex items-center gap-1 px-3 py-2 bg-ready hover:bg-foreground text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    <Check className="w-3.5 h-3.5" /> SAVE
+                    <Check className="w-4 h-4" /> SAVE
                   </button>
                 </div>
               )}
@@ -148,62 +146,62 @@ export const DigitalHealthCard: React.FC = () => {
       </div>
 
       {/* Asymmetric 2-Column Bento Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Left Bento: Critical Emergency Indicators */}
         <div className="space-y-4">
           {/* Blood & Organ Donation Card */}
-          <div className="double-bezel">
-            <div className="double-bezel-inner p-4 space-y-3 bg-slate-950">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
-                  <Heart className="w-3.5 h-3.5 text-rose-500" /> LIFE-SUPPORT TELEMETRY
+          <div className="panel">
+            <div className="panel-body p-4 space-y-3 bg-card">
+              <div className="flex items-center justify-between border-b border-border pb-2">
+                <span className="text-xs font-semibold text-critical flex items-center gap-2">
+                  <Heart className="w-4 h-4 text-critical" /> Life-support telemetry
                 </span>
-                <span className="text-[9px] text-slate-400 font-bold">108 CAD MATCH</span>
+                <span className="text-xs text-muted-foreground font-semibold">108 CAD match</span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="bg-slate-900/90 border border-slate-800 p-3 rounded-xl">
-                  <span className="text-[9px] text-slate-500 uppercase font-bold tracking-wider">BLOOD TYPE</span>
-                  <p className="text-lg font-extrabold text-rose-400 mt-0.5">{patientProfile.bloodGroup}</p>
-                  <span className="text-[9px] text-slate-500 font-sans">Compatible with O- / O+</span>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-muted border border-border p-3 rounded-xl">
+                  <span className="text-xs text-muted-foreground font-semibold">Blood type</span>
+                  <p className="text-lg font-semibold text-critical mt-1">{patientProfile.bloodGroup}</p>
+                  <span className="text-xs text-muted-foreground font-sans">Compatible with O- / O+</span>
                 </div>
-                <div className="bg-slate-900/90 border border-slate-800 p-3 rounded-xl">
-                  <span className="text-[9px] text-slate-500 uppercase font-bold tracking-wider">ORGAN DONOR</span>
-                  <p className="text-lg font-extrabold text-emerald-400 mt-0.5">
-                    {patientProfile.organDonor ? 'REGISTERED' : 'NO'}
+                <div className="bg-muted border border-border p-3 rounded-xl">
+                  <span className="text-xs text-muted-foreground font-semibold">Organ donor</span>
+                  <p className="text-lg font-semibold text-ready mt-1">
+                    {patientProfile.organDonor ? 'Registered' : 'No'}
                   </p>
-                  <span className="text-[9px] text-slate-500 font-sans">NOTTO Registry Verified</span>
+                  <span className="text-xs text-muted-foreground font-sans">NOTTO registry · Demo</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Red Flag Allergies */}
-          <div className="double-bezel">
-            <div className="double-bezel-inner p-4 space-y-3 bg-slate-950">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> SEVERE DRUG &amp; FOOD ALLERGIES
+          <div className="panel">
+            <div className="panel-body p-4 space-y-3 bg-card">
+              <div className="flex items-center justify-between border-b border-border pb-2">
+                <span className="text-xs font-semibold text-attention flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-attention" /> Severe drug and food allergies
                 </span>
-                <span className="px-2 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider bg-rose-600 text-white animate-pulse">
-                  ER RED FLAG
+                <span className="px-2 py-1 rounded text-xs font-semibold bg-critical text-white">
+                  ER red flag
                 </span>
               </div>
 
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
+              <div className="flex flex-wrap gap-2 pt-1">
                 {(isEditing ? editForm.allergies : patientProfile.allergies).map((allergy) => (
                   <span
                     key={allergy}
-                    className="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-950/80 border border-rose-800/80 text-rose-200 flex items-center gap-1.5 shadow-sm"
+                    className="px-3 py-1 rounded-lg text-xs font-semibold bg-critical-soft border border-border text-critical flex items-center gap-2"
                   >
-                    <AlertTriangle className="w-3 h-3 text-rose-400" />
+                    <AlertTriangle className="w-4 h-4 text-critical" />
                     <span>{allergy}</span>
                     {isEditing && (
                       <button
                         onClick={() => removeAllergy(allergy)}
-                        className="hover:text-white p-0.5 rounded-full hover:bg-rose-800 cursor-pointer ml-1"
+                        className="hover:text-foreground p-1 rounded-full hover:bg-muted cursor-pointer ml-1"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-4 h-4" />
                       </button>
                     )}
                   </span>
@@ -211,20 +209,20 @@ export const DigitalHealthCard: React.FC = () => {
               </div>
 
               {isEditing && (
-                <div className="flex items-center gap-1.5 pt-1">
+                <div className="flex items-center gap-2 pt-1">
                   <input
                     type="text"
                     placeholder="Add allergy (e.g. Sulfa, Peanuts)"
                     value={newAllergy}
                     onChange={(e) => setNewAllergy(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && addAllergy()}
-                    className="flex-1 bg-slate-900 border border-slate-700 text-slate-100 text-xs px-2.5 py-1.5 rounded-lg focus:outline-none focus:border-rose-500"
+                    className="flex-1 bg-muted border border-border text-foreground text-xs px-3 py-2 rounded-lg focus-visible:outline-action focus:border-critical"
                   />
                   <button
                     onClick={addAllergy}
-                    className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-2 bg-critical hover:bg-foreground text-white rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" /> ADD
+                    <Plus className="w-4 h-4" /> ADD
                   </button>
                 </div>
               )}
@@ -232,28 +230,28 @@ export const DigitalHealthCard: React.FC = () => {
           </div>
 
           {/* Chronic Conditions */}
-          <div className="double-bezel">
-            <div className="double-bezel-inner p-4 space-y-3 bg-slate-950">
-              <div className="border-b border-slate-800 pb-2">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5 text-cyan-500" /> CHRONIC MEDICAL DIAGNOSES
+          <div className="panel">
+            <div className="panel-body p-4 space-y-3 bg-card">
+              <div className="border-b border-border pb-2">
+                <span className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-muted-foreground" /> Chronic medical diagnoses
                 </span>
               </div>
 
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
+              <div className="flex flex-wrap gap-2 pt-1">
                 {(isEditing ? editForm.chronicConditions : patientProfile.chronicConditions).map((cond) => (
                   <span
                     key={cond}
-                    className="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-950/80 border border-cyan-800/80 text-cyan-200 flex items-center gap-1.5"
+                    className="px-3 py-1 rounded-lg text-xs font-semibold bg-muted border border-border text-foreground flex items-center gap-2"
                   >
-                    <Activity className="w-3 h-3 text-cyan-400" />
+                    <Activity className="w-4 h-4 text-muted-foreground" />
                     <span>{cond}</span>
                     {isEditing && (
                       <button
                         onClick={() => removeCondition(cond)}
-                        className="hover:text-white p-0.5 rounded-full hover:bg-cyan-800 cursor-pointer ml-1"
+                        className="hover:text-foreground p-1 rounded-full hover:bg-muted cursor-pointer ml-1"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-4 h-4" />
                       </button>
                     )}
                   </span>
@@ -261,20 +259,20 @@ export const DigitalHealthCard: React.FC = () => {
               </div>
 
               {isEditing && (
-                <div className="flex items-center gap-1.5 pt-1">
+                <div className="flex items-center gap-2 pt-1">
                   <input
                     type="text"
                     placeholder="Add condition (e.g. Hypertension)"
                     value={newCondition}
                     onChange={(e) => setNewCondition(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && addCondition()}
-                    className="flex-1 bg-slate-900 border border-slate-700 text-slate-100 text-xs px-2.5 py-1.5 rounded-lg focus:outline-none focus:border-cyan-500"
+                    className="flex-1 bg-muted border border-border text-foreground text-xs px-3 py-2 rounded-lg focus-visible:outline-action focus:border-border"
                   />
                   <button
                     onClick={addCondition}
-                    className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-2 bg-foreground hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" /> ADD
+                    <Plus className="w-4 h-4" /> ADD
                   </button>
                 </div>
               )}
@@ -285,30 +283,30 @@ export const DigitalHealthCard: React.FC = () => {
         {/* Right Bento: Active Medications & ICE Emergency Contacts */}
         <div className="space-y-4">
           {/* Ongoing Medications */}
-          <div className="double-bezel">
-            <div className="double-bezel-inner p-4 space-y-3 bg-slate-950">
-              <div className="border-b border-slate-800 pb-2">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                  <Pill className="w-3.5 h-3.5 text-emerald-500" /> ACTIVE MEDICATIONS &amp; DOSAGE
+          <div className="panel">
+            <div className="panel-body p-4 space-y-3 bg-card">
+              <div className="border-b border-border pb-2">
+                <span className="text-xs font-semibold text-ready flex items-center gap-2">
+                  <Pill className="w-4 h-4 text-ready" /> Current medications and dosage
                 </span>
               </div>
 
-              <div className="space-y-2 pt-0.5">
+              <div className="space-y-2 pt-1">
                 {(isEditing ? editForm.currentMedications : patientProfile.currentMedications).map((med) => (
                   <div
                     key={med}
-                    className="flex items-center justify-between bg-slate-900/90 border border-slate-800 px-3 py-2 rounded-xl text-xs font-bold text-slate-200"
+                    className="flex items-center justify-between bg-muted border border-border px-3 py-2 rounded-xl text-xs font-semibold text-foreground"
                   >
                     <div className="flex items-center gap-2">
-                      <Pill className="w-3.5 h-3.5 text-emerald-400" />
+                      <Pill className="w-4 h-4 text-ready" />
                       <span>{med}</span>
                     </div>
                     {isEditing && (
                       <button
                         onClick={() => removeMedication(med)}
-                        className="text-slate-500 hover:text-rose-400 cursor-pointer p-0.5"
+                        className="text-muted-foreground hover:text-critical cursor-pointer p-1"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     )}
                   </div>
@@ -316,20 +314,20 @@ export const DigitalHealthCard: React.FC = () => {
               </div>
 
               {isEditing && (
-                <div className="flex items-center gap-1.5 pt-1">
+                <div className="flex items-center gap-2 pt-1">
                   <input
                     type="text"
                     placeholder="Add medication (e.g. Amlodipine 5mg OD)"
                     value={newMedication}
                     onChange={(e) => setNewMedication(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && addMedication()}
-                    className="flex-1 bg-slate-900 border border-slate-700 text-slate-100 text-xs px-2.5 py-1.5 rounded-lg focus:outline-none focus:border-emerald-500"
+                    className="flex-1 bg-muted border border-border text-foreground text-xs px-3 py-2 rounded-lg focus-visible:outline-action focus:border-ready"
                   />
                   <button
                     onClick={addMedication}
-                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-2 bg-ready hover:bg-foreground text-white rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" /> ADD
+                    <Plus className="w-4 h-4" /> ADD
                   </button>
                 </div>
               )}
@@ -337,14 +335,14 @@ export const DigitalHealthCard: React.FC = () => {
           </div>
 
           {/* ICE Emergency Contacts with Quick Action */}
-          <div className="double-bezel">
-            <div className="double-bezel-inner p-4 space-y-3 bg-slate-950">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-indigo-500" /> IN CASE OF EMERGENCY (ICE) CONTACTS
+          <div className="panel">
+            <div className="panel-body p-4 space-y-3 bg-card">
+              <div className="flex items-center justify-between border-b border-border pb-2">
+                <span className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-muted-foreground" /> In case of emergency (ICE) contacts
                 </span>
-                <span className="text-[9px] font-bold text-emerald-400 bg-emerald-950/60 px-1.5 py-0.2 rounded border border-emerald-800">
-                  SMS LINKED
+                <span className="text-xs font-semibold text-ready bg-ready-soft px-2 py-1 rounded border border-border">
+                  SMS linked
                 </span>
               </div>
 
@@ -352,21 +350,21 @@ export const DigitalHealthCard: React.FC = () => {
                 {patientProfile.emergencyContacts.map((contact) => (
                   <div
                     key={contact.id}
-                    className="bg-slate-900/90 border border-slate-800 p-3 rounded-xl flex items-center justify-between gap-3"
+                    className="bg-muted border border-border p-3 rounded-xl flex items-center justify-between gap-3"
                   >
                     <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-slate-100 text-xs">{contact.name}</span>
-                        <span className="text-[10px] text-slate-400">({contact.relation})</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-foreground text-xs">{contact.name}</span>
+                        <span className="text-xs text-muted-foreground">({contact.relation})</span>
                       </div>
-                      <p className="text-[11px] font-bold text-slate-400 mt-0.5">{contact.phone}</p>
+                      <p className="text-xs font-semibold text-muted-foreground mt-1">{contact.phone}</p>
                     </div>
                     <a
                       href={`tel:${contact.phone}`}
-                      className="flex items-center gap-1.5 px-2.5 py-1 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 rounded-lg text-[11px] font-bold transition active:scale-95"
+                      className="flex items-center gap-2 px-3 py-1 bg-muted hover:bg-slate-200 text-muted-foreground border border-border rounded-lg text-xs font-semibold transition-colors"
                     >
-                      <Phone className="w-3 h-3 text-indigo-300" />
-                      <span>CALL ICE</span>
+                      <Phone className="w-4 h-4 text-muted-foreground" />
+                      <span>Call ICE</span>
                     </a>
                   </div>
                 ))}
@@ -375,11 +373,11 @@ export const DigitalHealthCard: React.FC = () => {
           </div>
 
           {/* DPDP Privacy Guarantee Box */}
-          <div className="p-3.5 rounded-2xl bg-emerald-950/30 border border-emerald-800/40 flex items-start gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+          <div className="p-4 rounded-xl bg-ready-soft border border-border flex items-start gap-3">
+            <ShieldCheck className="w-4 h-4 text-ready mt-1 shrink-0" />
             <div>
-              <h4 className="text-[11px] font-bold text-emerald-300">DPDP ACT 2023 ENCRYPTED VAULT</h4>
-              <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed font-sans">
+              <h4 className="text-xs font-semibold text-ready">Demo health record</h4>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed font-sans">
                 Health data is sealed and decrypted exclusively for allocated paramedic crew and ER trauma physician upon verified SOS trigger.
               </p>
             </div>

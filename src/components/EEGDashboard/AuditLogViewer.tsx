@@ -5,10 +5,8 @@ import {
   FileText,
   Search,
   Download,
-  ShieldCheck,
   Hash,
   Clock,
-  User,
   Filter,
 } from 'lucide-react';
 
@@ -41,63 +39,58 @@ export const AuditLogViewer: React.FC<AuditLogViewerProps> = ({ logs }) => {
   };
 
   return (
-    <div className="double-bezel shadow-2xl">
-      <div className="double-bezel-inner p-4 sm:p-5 space-y-3 bg-slate-950">
+    <div className="panel">
+      <div className="panel-body p-4 sm:p-5 space-y-3 bg-card">
         {/* Header & Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-950/80 border border-indigo-700/80 text-cyan-400 flex items-center justify-center">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 shrink-0 rounded-lg bg-muted border border-border text-muted-foreground flex items-center justify-center">
               <FileText className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-xs font-mono font-bold text-white flex items-center gap-2">
-                <span>TIMESTAMPED CRYPTOGRAPHIC AUDIT LEDGER</span>
-                <span className="text-[8px] bg-emerald-950 text-emerald-300 px-1.5 py-0.2 rounded border border-emerald-800">
-                  DPDP 2023 VERIFIED
-                </span>
-              </h3>
-              <p className="text-[10px] text-slate-400 font-mono">
-                Immutable SHA-256 hash chain tracking all state transitions from SOS trigger to completion.
-              </p>
+              <h3 className="text-base">Audit log</h3>
+              <p className="text-sm text-muted-foreground">Dispatch events and their SHA-256 hashes</p>
             </div>
           </div>
 
           {/* Action Controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
             {/* Search Box */}
-            <div className="relative">
-              <Search className="w-3 h-3 text-slate-400 absolute left-2.5 top-2" />
+            <div className="relative w-full sm:w-auto">
+              <Search className="w-4 h-4 text-muted-foreground absolute start-2 top-2" />
               <input
                 type="text"
-                placeholder="Search ID, Event, Hash..."
+                placeholder="Search ID, event or hash"
+                aria-label="Search audit log"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="bg-slate-900 border border-slate-800 rounded-lg pl-7 pr-2.5 py-1 text-[11px] font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 w-36 sm:w-48"
+                className="bg-muted border border-border rounded-lg ps-8 pe-2 py-2 text-xs text-foreground placeholder-slate-500 focus-visible:outline-action focus:border-border w-full sm:w-48"
               />
             </div>
 
             {/* Actor Filter */}
             <select
+              aria-label="Filter by actor"
               value={selectedActor}
               onChange={(e) => setSelectedActor(e.target.value)}
-              className="bg-slate-900 border border-slate-800 text-slate-300 rounded-lg px-2 py-1 text-[11px] font-mono focus:outline-none cursor-pointer"
+              className="bg-muted border border-border text-muted-foreground rounded-lg px-2 py-2 text-xs focus-visible:outline-action cursor-pointer"
             >
-              <option value="ALL">ALL ACTORS</option>
-              <option value="CITIZEN">CITIZEN</option>
-              <option value="GEOLOCATION_ENGINE">GEO ENGINE</option>
-              <option value="AI_DISPATCH_ENGINE">AI DISPATCH</option>
-              <option value="TWILIO_GATEWAY">TWILIO SMS</option>
-              <option value="DISPATCHER_CAD">DISPATCHER CAD</option>
+              <option value="ALL">All actors</option>
+              <option value="CITIZEN">Citizen</option>
+              <option value="GEOLOCATION_ENGINE">Geo engine</option>
+              <option value="AI_DISPATCH_ENGINE">AI dispatch</option>
+              <option value="TWILIO_GATEWAY">Twilio SMS</option>
+              <option value="DISPATCHER_CAD">Dispatcher CAD</option>
             </select>
 
             {/* Export Button */}
             <button
               onClick={exportAsJSON}
-              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[11px] font-mono font-bold border border-slate-700 flex items-center gap-1 transition cursor-pointer active:scale-95"
+              className="px-3 py-2 bg-white hover:bg-muted text-foreground rounded-lg text-xs font-semibold border border-border flex items-center gap-1 transition-colors cursor-pointer"
               title="Download JSON Audit Trail"
             >
-              <Download className="w-3 h-3 text-cyan-400" />
-              <span>EXPORT</span>
+              <Download className="w-4 h-4 text-muted-foreground" />
+              <span>Export</span>
             </button>
           </div>
         </div>
@@ -105,46 +98,46 @@ export const AuditLogViewer: React.FC<AuditLogViewerProps> = ({ logs }) => {
         {/* Logs Table */}
         <div className="overflow-x-auto max-h-[460px] overflow-y-auto">
           {filteredLogs.length === 0 ? (
-            <div className="text-center py-12 text-slate-500 text-xs font-mono">
-              <Clock className="w-6 h-6 mx-auto mb-2 opacity-40 text-slate-400" />
-              <p>NO AUDIT ENTRIES MATCHING FILTER</p>
-              <p className="text-[10px] mt-0.5 text-slate-600 font-sans">
-                Trigger an emergency SOS to generate live hashed event logs.
+            <div className="text-center py-12 text-muted-foreground text-xs">
+              <Clock className="w-6 h-6 mx-auto mb-2 opacity-40 text-muted-foreground" />
+              <p>No audit entries matching filter</p>
+              <p className="text-xs mt-1 text-muted-foreground font-sans">
+                Events appear here when a simulated request is recorded.
               </p>
             </div>
           ) : (
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-start border-collapse">
               <thead>
-                <tr className="bg-slate-900 border-b border-slate-800 text-slate-400 uppercase tracking-wider text-[9px] font-mono sticky top-0 z-10">
-                  <th className="p-2">TIMESTAMP</th>
-                  <th className="p-2">ALERT ID</th>
-                  <th className="p-2">EVENT</th>
-                  <th className="p-2">ACTOR</th>
-                  <th className="p-2">PAYLOAD SUMMARY</th>
-                  <th className="p-2">SHA-256 PROOF</th>
+                <tr className="bg-muted border-b border-border text-muted-foreground text-xs sticky top-0 z-10">
+                  <th className="p-2">Timestamp</th>
+                  <th className="p-2">Alert ID</th>
+                  <th className="p-2">Event</th>
+                  <th className="p-2">Actor</th>
+                  <th className="p-2">Payload summary</th>
+                  <th className="p-2">SHA-256 proof</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300 font-mono text-[11px]">
+              <tbody className="divide-y divide-border text-muted-foreground text-xs">
                 {filteredLogs.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-slate-900/60">
-                    <td className="p-2 text-slate-400 whitespace-nowrap text-[10px]">
+                  <tr key={entry.id} className="hover:bg-muted">
+                    <td className="p-2 text-muted-foreground whitespace-nowrap text-xs">
                       {formatISTTime12h(entry.timestamp)}
                     </td>
-                    <td className="p-2 font-bold text-white whitespace-nowrap text-[10px]">
+                    <td className="p-2 font-semibold text-foreground whitespace-nowrap text-xs">
                       {entry.alertId}
                     </td>
                     <td className="p-2 whitespace-nowrap">
-                      <span className="px-1.5 py-0.2 rounded bg-slate-800 text-cyan-300 font-bold text-[9px]">
+                      <span className="px-2 py-1 rounded bg-muted text-muted-foreground font-semibold text-xs">
                         {entry.event}
                       </span>
                     </td>
-                    <td className="p-2 text-slate-300 whitespace-nowrap text-[10px]">
+                    <td className="p-2 text-muted-foreground whitespace-nowrap text-xs">
                       {entry.actor}
                     </td>
-                    <td className="p-2 max-w-xs truncate text-slate-400 text-[10px]">
+                    <td className="p-2 max-w-xs truncate text-muted-foreground text-xs">
                       {JSON.stringify(entry.details)}
                     </td>
-                    <td className="p-2 text-emerald-400 text-[10px] whitespace-nowrap">
+                    <td className="p-2 text-ready text-xs whitespace-nowrap">
                       {entry.cryptographicHash.substring(0, 16)}...
                     </td>
                   </tr>

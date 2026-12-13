@@ -5,12 +5,6 @@ import {
   HeartPulse,
   AlertTriangle,
   Activity,
-  CheckCircle2,
-  ShieldCheck,
-  User,
-  Clock,
-  Sparkles,
-  Zap,
 } from 'lucide-react';
 
 export const PreArrivalTriageCard: React.FC = () => {
@@ -19,55 +13,55 @@ export const PreArrivalTriageCard: React.FC = () => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {/* Left: Pre-Arrival Telemetry & Patient Profile Brief */}
-      <div className="double-bezel shadow-2xl">
-        <div className="double-bezel-inner p-4 sm:p-5 space-y-4 bg-slate-950">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <div className="flex items-center gap-2.5">
-              <HeartPulse className="w-4 h-4 text-rose-500" />
-              <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
-                PRE-ARRIVAL BIOMETRICS (DPDP-DECRYPTED)
+      <div className="panel">
+        <div className="panel-body p-4 sm:p-5 space-y-4 bg-card">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <div className="flex items-center gap-3">
+              <HeartPulse className="w-4 h-4 text-critical" />
+              <h3 className="text-xs font-semibold text-foreground">
+                Pre-arrival biometrics (DPDP-decrypted)
               </h3>
             </div>
-            <span className="text-[9px] font-mono font-bold text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-2 py-0.5 rounded shadow-sm">
-              ABHA SYNCED
+            <span className="text-xs font-semibold text-ready bg-ready-soft border border-border px-2 py-1 rounded">
+              ABHA synced
             </span>
           </div>
 
           {activeAlert ? (
-            <div className="space-y-3.5">
+            <div className="space-y-4">
               {/* Vitals Summary Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono">
-                <div className="bg-slate-900/90 border border-slate-800 p-2.5 rounded-xl">
-                  <span className="text-[9px] uppercase font-bold text-slate-500 tracking-wider">BLOOD GROUP</span>
-                  <p className="text-base font-extrabold text-rose-400 mt-0.5">{patientProfile.bloodGroup}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                <div className="bg-muted border border-border p-3 rounded-xl">
+                  <span className="text-xs font-semibold text-muted-foreground">Blood group</span>
+                  <p className="text-base font-semibold text-critical mt-1">{patientProfile.bloodGroup}</p>
                 </div>
 
-                <div className="bg-slate-900/90 border border-slate-800 p-2.5 rounded-xl">
-                  <span className="text-[9px] uppercase font-bold text-slate-500 tracking-wider">TRIAGE PRIORITY</span>
-                  <p className="text-base font-extrabold text-amber-400 mt-0.5">
+                <div className="bg-muted border border-border p-3 rounded-xl">
+                  <span className="text-xs font-semibold text-muted-foreground">Triage priority</span>
+                  <p className="text-base font-semibold text-attention mt-1">
                     {activeAlert.aiTriage.urgencyLevel.split('_')[0]}
                   </p>
                 </div>
 
-                <div className="bg-slate-900/90 border border-slate-800 p-2.5 rounded-xl">
-                  <span className="text-[9px] uppercase font-bold text-slate-500 tracking-wider">ORGAN DONOR</span>
-                  <p className="text-base font-extrabold text-emerald-400 mt-0.5">
-                    {patientProfile.organDonor ? 'REGISTERED' : 'NO'}
+                <div className="bg-muted border border-border p-3 rounded-xl">
+                  <span className="text-xs font-semibold text-muted-foreground">Organ donor</span>
+                  <p className="text-base font-semibold text-ready mt-1">
+                    {patientProfile.organDonor ? 'Registered' : 'No'}
                   </p>
                 </div>
               </div>
 
               {/* Critical Red Flag Allergies */}
-              <div className="bg-rose-950/40 border border-rose-800/80 p-3.5 rounded-xl space-y-2 shadow-inner">
-                <div className="flex items-center gap-1.5 text-rose-300 text-[11px] font-mono font-bold uppercase tracking-wider">
-                  <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
-                  <span>CRITICAL ER WARNING: KNOWN ALLERGIES</span>
+              <div className="bg-critical-soft border border-border p-4 rounded-xl space-y-2">
+                <div className="flex items-center gap-2 text-critical text-xs font-semibold">
+                  <AlertTriangle className="w-4 h-4 text-critical" />
+                  <span>Critical ER warning: known allergies</span>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {patientProfile.allergies.map((allergy) => (
                     <span
                       key={allergy}
-                      className="px-2.5 py-1 rounded-lg bg-rose-900/80 border border-rose-700 text-rose-100 text-xs font-mono font-bold shadow-sm"
+                      className="px-3 py-1 rounded-lg bg-critical-soft border border-border text-critical text-xs font-semibold"
                     >
                       {allergy}
                     </span>
@@ -76,69 +70,69 @@ export const PreArrivalTriageCard: React.FC = () => {
               </div>
 
               {/* Pre-Hospital Care Protocols */}
-              <div className="bg-slate-900/80 border border-slate-800 p-3.5 rounded-xl space-y-2 text-xs">
-                <div className="text-[10px] font-mono font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>ACTIVE ON-SCENE FIRST-AID PROTOCOLS</span>
+              <div className="bg-muted border border-border p-4 rounded-xl space-y-2 text-xs">
+                <div className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-muted-foreground" />
+                  <span>Active on-scene first-aid protocols</span>
                 </div>
-                <ul className="space-y-1.5 text-slate-300 font-sans">
+                <ul className="space-y-2 text-muted-foreground font-sans">
                   {activeAlert.aiTriage.firstAidInstructions.map((inst, i) => (
-                    <li key={i} className="flex items-start gap-2 bg-slate-950/60 p-2 rounded-lg border border-slate-800/80">
-                      <span className="w-4 h-4 rounded bg-slate-800 text-rose-400 text-[10px] flex items-center justify-center font-mono font-bold mt-0.5 shrink-0 border border-slate-700">
+                    <li key={i} className="flex items-start gap-2 bg-muted p-2 rounded-lg border border-border">
+                      <span className="w-4 h-4 rounded bg-muted text-critical text-xs flex items-center justify-center font-semibold mt-1 shrink-0 border border-border">
                         {i + 1}
                       </span>
-                      <span className="leading-relaxed text-[11px]">{inst}</span>
+                      <span className="leading-relaxed text-xs">{inst}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             </div>
           ) : (
-            <div className="py-8 text-center text-xs font-mono text-slate-500">
-              AWAITING INBOUND EMERGENCY TRANSFER TO STREAM TELEMETRY
+            <div className="py-8 text-center text-xs text-muted-foreground">
+              Awaiting inbound emergency transfer to stream telemetry
             </div>
           )}
         </div>
       </div>
 
       {/* Right: Hospital ER Admission Log */}
-      <div className="double-bezel shadow-2xl">
-        <div className="double-bezel-inner p-4 sm:p-5 space-y-4 bg-slate-950">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <div className="flex items-center gap-2.5">
-              <FileText className="w-4 h-4 text-cyan-400" />
-              <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
-                ER INTAKE &amp; ADMISSION LOG
+      <div className="panel">
+        <div className="panel-body p-4 sm:p-5 space-y-4 bg-card">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <div className="flex items-center gap-3">
+              <FileText className="w-4 h-4 text-muted-foreground" />
+              <h3 className="text-xs font-semibold text-foreground">
+                ER admission log
               </h3>
             </div>
-            <span className="text-[9px] font-mono text-slate-400 font-bold">PAST 24H AUDIT</span>
+            <span className="text-xs text-muted-foreground font-semibold">Past 24h audit</span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {hospitalAdmissions.map((record) => (
               <div
                 key={record.id}
-                className="bg-slate-900/80 border border-slate-800 p-3 rounded-xl flex items-center justify-between gap-3 text-xs hover:border-slate-700 transition"
+                className="bg-muted border border-border p-3 rounded-xl flex items-center justify-between gap-3 text-xs hover:border-border transition"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-white text-xs font-mono">{record.patientName}</span>
-                    <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-slate-800 border border-slate-700 text-slate-300">
+                    <span className="font-semibold text-foreground text-xs">{record.patientName}</span>
+                    <span className="px-2 py-1 rounded text-xs font-semibold bg-muted border border-border text-muted-foreground">
                       {record.category.replace('_', ' ')}
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono flex items-center gap-1.5">
-                    <span className="text-slate-300 font-medium">{record.bedAssigned}</span>
+                  <div className="text-xs text-muted-foreground flex items-center gap-2">
+                    <span className="text-muted-foreground font-medium">{record.bedAssigned}</span>
                     <span>&bull;</span>
                     <span>{record.doctorInCharge}</span>
                   </div>
                 </div>
 
-                <div className="text-right shrink-0 font-mono">
-                  <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-950/80 border border-emerald-800 text-emerald-300 shadow-sm">
+                <div className="text-end shrink-0">
+                  <span className="px-2 py-1 rounded text-xs font-semibold bg-ready-soft border border-border text-ready">
                     {record.status}
                   </span>
-                  <p className="text-[9px] text-slate-500 mt-1">{record.arrivedAt}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{record.arrivedAt}</p>
                 </div>
               </div>
             ))}

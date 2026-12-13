@@ -3,15 +3,11 @@ import { useResqLink } from '../../context/ResqLinkContext';
 import {
   Bed,
   Wind,
-  Shield,
   AlertOctagon,
   Plus,
   Minus,
   CheckCircle2,
-  AlertTriangle,
   Flame,
-  Activity,
-  Zap,
 } from 'lucide-react';
 
 export const ERBedManager: React.FC = () => {
@@ -46,36 +42,36 @@ export const ERBedManager: React.FC = () => {
     capacityFilter === 'all' || capacityFilter === resourceStatus[resource];
 
   return (
-    <div className="double-bezel shadow-2xl">
-      <div className="double-bezel-inner p-4 sm:p-5 space-y-4 bg-slate-950">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+    <div className="panel">
+      <div className="panel-body p-4 sm:p-5 space-y-4 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
           <div>
-            <h2 className="text-sm font-mono font-bold text-white flex items-center gap-2">
-              <Bed className="w-4 h-4 text-indigo-400" />
-              <span>ER HARDWARE CONTROLLERS &amp; BED TELEMETRY</span>
+            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <Bed className="w-4 h-4 text-muted-foreground" />
+              <span>Beds and ER resources</span>
             </h2>
-            <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-              Live capacity broadcast to 108 CAD algorithmic dispatch routers.
+            <p className="text-xs text-muted-foreground mt-1">
+              Changes update the capacity shown to dispatchers.
             </p>
           </div>
 
           <div>
             <span
-              className={`px-3 py-1 rounded-xl text-xs font-mono font-bold tracking-wide flex items-center gap-1.5 shadow-sm ${
+              className={`px-3 py-1 rounded-xl text-xs font-semibold flex items-center gap-2 ${
                 status.divertStatus
-                  ? 'bg-rose-950/90 border border-rose-800 text-rose-200 animate-pulse'
-                  : 'bg-emerald-950/90 border border-emerald-800 text-emerald-300'
+                  ? 'bg-critical-soft border border-border text-critical'
+                  : 'bg-ready-soft border border-border text-ready'
               }`}
             >
               {status.divertStatus ? (
                 <>
-                  <AlertOctagon className="w-3.5 h-3.5 text-rose-400" />
-                  <span>DIVERSION PROTOCOL ACTIVE</span>
+                  <AlertOctagon className="w-4 h-4 text-critical" />
+                  <span>Diverting patients</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>INTAKE GATE OPEN (RECEIVING)</span>
+                  <CheckCircle2 className="w-4 h-4 text-ready" />
+                  <span>Accepting patients</span>
                 </>
               )}
             </span>
@@ -83,22 +79,23 @@ export const ERBedManager: React.FC = () => {
         </div>
 
         {/* Capacity filters */}
-        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted p-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-xs font-bold text-slate-900">Capacity watch</div>
-            <p className="mt-0.5 text-[11px] text-slate-600">Filter resources that need attention before the next inbound patient.</p>
+            <div className="text-xs font-semibold text-foreground">Capacity watch</div>
+            <p className="mt-1 text-xs text-muted-foreground">Filter resources that need attention before the next inbound patient.</p>
           </div>
-          <div className="flex gap-1 rounded-lg border border-slate-200 bg-white p-1" role="group" aria-label="Filter hospital capacity resources">
+          <div className="flex gap-1 rounded-lg border border-border bg-white p-1" role="group" aria-label="Filter hospital capacity resources">
             {(['all', 'ready', 'attention'] as const).map((filter) => (
               <button
                 key={filter}
+                aria-pressed={capacityFilter === filter}
                 onClick={() => setCapacityFilter(filter)}
-                className={`rounded-md px-3 py-1.5 text-[11px] font-bold capitalize transition cursor-pointer ${
+                className={`rounded-md px-3 py-2 text-xs font-semibold capitalize transition-colors cursor-pointer ${
                   capacityFilter === filter
                     ? filter === 'attention'
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-slate-900 text-white'
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-attention-soft text-attention'
+                      : 'bg-muted text-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
                 {filter}
@@ -108,163 +105,165 @@ export const ERBedManager: React.FC = () => {
         </div>
 
         {/* 4 Capacity controllers */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {/* 1. ICU Beds Controller */}
-          <div className={`${showResource('beds') ? '' : 'hidden'} bg-slate-900/90 border border-slate-800 p-3.5 rounded-2xl space-y-2.5 shadow-sm flex flex-col justify-between`}>
+          <div className={`${showResource('beds') ? '' : 'hidden'} bg-muted border border-border p-4 rounded-xl space-y-3  flex flex-col justify-between`}>
             <div className="flex items-center justify-between">
-              <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400">
-                LIVE ICU BEDS
+              <span className="text-xs font-semibold text-muted-foreground">
+                Live ICU beds
               </span>
               <div className="flex items-center gap-2">
-                <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${resourceStatus.beds === 'attention' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                  {resourceStatus.beds === 'attention' ? 'ATTENTION' : 'READY'}
+                <span className={`rounded px-2 py-1 text-xs font-semibold ${resourceStatus.beds === 'attention' ? 'bg-attention-soft text-attention' : 'bg-ready-soft text-ready'}`}>
+                  {resourceStatus.beds === 'attention' ? 'Attention' : 'Ready'}
                 </span>
-                <Bed className="w-4 h-4 text-indigo-400" />
+                <Bed className="w-4 h-4 text-muted-foreground" />
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-0.5">
+            <div className="flex items-center justify-between pt-1">
               <button
+                aria-label="Decrease ICU beds"
                 onClick={() => updateHospitalBeds(hospital.id, -1)}
                 disabled={hospital.icuBedsAvailable <= 0}
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 flex items-center justify-center text-slate-200 transition cursor-pointer active:scale-95 shadow-sm"
+                className="w-8 h-8 shrink-0 rounded-lg bg-white hover:bg-muted disabled:opacity-30 flex items-center justify-center text-foreground transition-colors cursor-pointer"
               >
                 <Minus className="w-4 h-4" />
               </button>
 
-              <span className="text-2xl font-black text-white font-mono tracking-tight">
+              <span className="text-2xl font-semibold text-foreground">
                 {hospital.icuBedsAvailable}
               </span>
 
               <button
+                aria-label="Increase ICU beds"
                 onClick={() => updateHospitalBeds(hospital.id, 1)}
-                className="w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-white transition cursor-pointer active:scale-95 shadow-md shadow-indigo-600/30"
+                className="w-8 h-8 shrink-0 rounded-lg bg-foreground hover:bg-slate-700 flex items-center justify-center text-white transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-[10px] text-slate-400 font-mono text-center">
-              {hospital.icuBedsAvailable <= 2 ? '⚠️ Critical bottleneck' : '✓ Capacity nominal'}
+            <p className="text-xs text-muted-foreground text-center">
+              {hospital.icuBedsAvailable <= 2 ? 'Low capacity' : 'Capacity available'}
             </p>
           </div>
 
           {/* 2. Liquid Oxygen Supply Toggle */}
-          <div className={`${showResource('oxygen') ? '' : 'hidden'} bg-slate-900/90 border border-slate-800 p-3.5 rounded-2xl space-y-2.5 shadow-sm flex flex-col justify-between`}>
+          <div className={`${showResource('oxygen') ? '' : 'hidden'} bg-muted border border-border p-4 rounded-xl space-y-3  flex flex-col justify-between`}>
             <div className="flex items-center justify-between">
-              <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400">
-                OXYGEN PLANT
+              <span className="text-xs font-semibold text-muted-foreground">
+                Oxygen plant
               </span>
               <div className="flex items-center gap-2">
-                <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${resourceStatus.oxygen === 'attention' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                  {resourceStatus.oxygen === 'attention' ? 'ATTENTION' : 'READY'}
+                <span className={`rounded px-2 py-1 text-xs font-semibold ${resourceStatus.oxygen === 'attention' ? 'bg-attention-soft text-attention' : 'bg-ready-soft text-ready'}`}>
+                  {resourceStatus.oxygen === 'attention' ? 'Attention' : 'Ready'}
                 </span>
-                <Wind className="w-4 h-4 text-emerald-400" />
+                <Wind className="w-4 h-4 text-ready" />
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-0.5">
+            <div className="flex items-center justify-between pt-1">
               <span
-                className={`text-xs font-mono font-bold ${
-                  hospital.oxygenAvailable ? 'text-emerald-400' : 'text-rose-400'
+                className={`text-xs font-semibold ${
+                  hospital.oxygenAvailable ? 'text-ready' : 'text-critical'
                 }`}
               >
-                {hospital.oxygenAvailable ? '99.5% PURE' : 'REFILL REQ'}
+                {hospital.oxygenAvailable ? '99.5% pure' : 'Refill needed'}
               </span>
 
               <button
                 onClick={() => toggleHospitalOxygen(hospital.id)}
-                className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition cursor-pointer active:scale-95 ${
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   hospital.oxygenAvailable
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-ready text-white'
+                    : 'bg-muted text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {hospital.oxygenAvailable ? 'ACTIVE' : 'OFFLINE'}
+                {hospital.oxygenAvailable ? 'Active' : 'Offline'}
               </button>
             </div>
 
-            <p className="text-[10px] text-slate-400 font-mono">
+            <p className="text-xs text-muted-foreground">
               Manifold pressure nominal
             </p>
           </div>
 
           {/* 3. Trauma Team Standby Toggle */}
-          <div className={`${showResource('trauma') ? '' : 'hidden'} bg-slate-900/90 border border-slate-800 p-3.5 rounded-2xl space-y-2.5 shadow-sm flex flex-col justify-between`}>
+          <div className={`${showResource('trauma') ? '' : 'hidden'} bg-muted border border-border p-4 rounded-xl space-y-3  flex flex-col justify-between`}>
             <div className="flex items-center justify-between">
-              <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400">
-                TRAUMA TEAM STANDBY
+              <span className="text-xs font-semibold text-muted-foreground">
+                Trauma team standby
               </span>
               <div className="flex items-center gap-2">
-                <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${resourceStatus.trauma === 'attention' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                  {resourceStatus.trauma === 'attention' ? 'ATTENTION' : 'READY'}
+                <span className={`rounded px-2 py-1 text-xs font-semibold ${resourceStatus.trauma === 'attention' ? 'bg-attention-soft text-attention' : 'bg-ready-soft text-ready'}`}>
+                  {resourceStatus.trauma === 'attention' ? 'Attention' : 'Ready'}
                 </span>
-                <Flame className="w-4 h-4 text-amber-400" />
+                <Flame className="w-4 h-4 text-attention" />
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-0.5">
+            <div className="flex items-center justify-between pt-1">
               <span
-                className={`text-xs font-mono font-bold ${
-                  status.traumaTeamStandby ? 'text-amber-300' : 'text-slate-400'
+                className={`text-xs font-semibold ${
+                  status.traumaTeamStandby ? 'text-attention' : 'text-muted-foreground'
                 }`}
               >
-                {status.traumaTeamStandby ? 'BAY 1 READY' : 'ROUTINE'}
+                {status.traumaTeamStandby ? 'Bay 1 ready' : 'Routine'}
               </span>
 
               <button
                 onClick={() => toggleTraumaTeamStandby(hospital.id)}
-                className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition cursor-pointer active:scale-95 ${
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   status.traumaTeamStandby
-                    ? 'bg-amber-600 text-white shadow-sm'
-                    : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-attention text-white'
+                    : 'bg-muted text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {status.traumaTeamStandby ? 'STANDBY' : 'DOWN'}
+                {status.traumaTeamStandby ? 'Standby' : 'Down'}
               </button>
             </div>
 
-            <p className="text-[10px] text-slate-400 font-mono">
+            <p className="text-xs text-muted-foreground">
               Trauma Lead on call
             </p>
           </div>
 
           {/* 4. Overload Diversion Toggle */}
-          <div className={`${showResource('intake') ? '' : 'hidden'} bg-slate-900/90 border border-slate-800 p-3.5 rounded-2xl space-y-2.5 shadow-sm flex flex-col justify-between`}>
+          <div className={`${showResource('intake') ? '' : 'hidden'} bg-muted border border-border p-4 rounded-xl space-y-3  flex flex-col justify-between`}>
             <div className="flex items-center justify-between">
-              <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400">
-                OVERLOAD DIVERT
+              <span className="text-xs font-semibold text-muted-foreground">
+                Overload divert
               </span>
               <div className="flex items-center gap-2">
-                <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${resourceStatus.intake === 'attention' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                  {resourceStatus.intake === 'attention' ? 'ATTENTION' : 'READY'}
+                <span className={`rounded px-2 py-1 text-xs font-semibold ${resourceStatus.intake === 'attention' ? 'bg-attention-soft text-attention' : 'bg-ready-soft text-ready'}`}>
+                  {resourceStatus.intake === 'attention' ? 'Attention' : 'Ready'}
                 </span>
-                <AlertOctagon className="w-4 h-4 text-rose-400" />
+                <AlertOctagon className="w-4 h-4 text-critical" />
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-0.5">
+            <div className="flex items-center justify-between pt-1">
               <span
-                className={`text-xs font-mono font-bold ${
-                  status.divertStatus ? 'text-rose-400' : 'text-slate-400'
+                className={`text-xs font-semibold ${
+                  status.divertStatus ? 'text-critical' : 'text-muted-foreground'
                 }`}
               >
-                {status.divertStatus ? 'DIVERTING' : 'OPEN'}
+                {status.divertStatus ? 'Diverting' : 'Open'}
               </span>
 
               <button
                 onClick={() => toggleEmergencyDivert(hospital.id)}
-                className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition cursor-pointer active:scale-95 ${
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   status.divertStatus
-                    ? 'bg-rose-600 text-white shadow-sm'
-                    : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-critical text-white'
+                    : 'bg-muted text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {status.divertStatus ? 'ACTIVE' : 'OFF'}
+                {status.divertStatus ? 'Active' : 'Off'}
               </button>
             </div>
 
-            <p className="text-[10px] text-slate-400 font-mono">
+            <p className="text-xs text-muted-foreground">
               Reroutes non-critical CAD
             </p>
           </div>

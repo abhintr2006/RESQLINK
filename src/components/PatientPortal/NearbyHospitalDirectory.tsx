@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { useResqLink } from '../../context/ResqLinkContext';
 import {
-  Building2,
   Bed,
   Wind,
   Phone,
   Shield,
-  Navigation as NavIcon,
   Search,
   CheckCircle2,
   AlertCircle,
@@ -53,34 +51,34 @@ export const NearbyHospitalDirectory: React.FC = () => {
     .sort((a, b) => a.distanceKm - b.distanceKm);
 
   return (
-    <div className="space-y-4 font-mono">
+    <div className="space-y-4">
       {/* Search & Filter Header Bar */}
-      <div className="double-bezel shadow-xl">
-        <div className="double-bezel-inner p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 bg-slate-950">
+      <div className="panel">
+        <div className="panel-body p-4 sm:p-4 flex flex-wrap items-center justify-between gap-3 bg-card">
           <div className="flex-1 min-w-[240px] relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search Bengaluru ER centers, trauma hospitals, or wards..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700/80 text-slate-100 text-xs pl-9 pr-3 py-2 rounded-xl focus:outline-none focus:border-rose-500 placeholder-slate-500 font-mono"
+              className="w-full bg-muted border border-border text-foreground text-xs pl-9 pr-3 py-2 rounded-xl focus-visible:outline-action focus:border-critical placeholder-slate-500"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">TRAUMA TIER:</span>
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-xs text-muted-foreground font-semibold">Trauma tier:</span>
             {(['ALL', 1, 2] as const).map((tier) => (
               <button
                 key={tier}
                 onClick={() => setFilterTraumaLevel(tier)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   filterTraumaLevel === tier
-                    ? 'bg-rose-600 text-white shadow-md'
-                    : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-slate-800'
+                    ? 'bg-foreground text-white'
+                    : 'bg-muted text-muted-foreground hover:bg-muted hover:text-foreground border border-border'
                 }`}
               >
-                {tier === 'ALL' ? 'ALL TIERS' : `LEVEL ${tier}`}
+                {tier === 'ALL' ? 'All levels' : `Level ${tier}`}
               </button>
             ))}
           </div>
@@ -88,7 +86,7 @@ export const NearbyHospitalDirectory: React.FC = () => {
       </div>
 
       {/* Hospital Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredHospitals.map((hospital) => {
           const isCriticalBed = hospital.icuBedsAvailable <= 3;
           const isFull = hospital.icuBedsAvailable === 0 || hospital.divertStatus;
@@ -96,31 +94,31 @@ export const NearbyHospitalDirectory: React.FC = () => {
           return (
             <div
               key={hospital.id}
-              className={`double-bezel transition-transform duration-200 hover:-translate-y-0.5 ${
+              className={`panel transition-transform duration-200 hover:-translate-y-0.5 ${
                 isFull ? 'opacity-85' : ''
               }`}
             >
               <div
-                className={`double-bezel-inner p-4 flex flex-col justify-between h-full space-y-3.5 relative overflow-hidden ${
-                  isFull ? 'bg-amber-950/20' : 'bg-slate-950'
+                className={`panel-body p-4 flex flex-col justify-between h-full space-y-4 relative overflow-hidden ${
+                  isFull ? 'bg-attention-soft' : 'bg-card'
                 }`}
               >
                 {/* Divert Warning Bar */}
                 {isFull && (
-                  <div className="absolute top-0 right-0 left-0 bg-amber-500/20 border-b border-amber-500/40 px-3 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-300 flex items-center justify-center gap-1">
-                    <AlertCircle className="w-3 h-3" />
-                    <span>{hospital.divertStatus ? 'ER UNDER DIVERSION' : 'ICU BEDS AT CAPACITY'}</span>
+                  <div className="absolute top-0 right-0 left-0 bg-attention-soft border-b border-attention px-3 py-1 text-xs font-semibold text-attention flex items-center justify-center gap-1">
+                    <AlertCircle className="w-4 h-4" />
+                    <span>{hospital.divertStatus ? 'ER diverting' : 'ICU at capacity'}</span>
                   </div>
                 )}
 
                 <div className={`space-y-3 ${isFull ? 'pt-3' : ''}`}>
                   {/* Top Meta */}
                   <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-0.5">
-                      <h3 className="text-sm font-bold text-white line-clamp-1">{hospital.name}</h3>
-                      <p className="text-[11px] text-slate-400">{hospital.area}</p>
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-semibold text-foreground line-clamp-1">{hospital.name}</h3>
+                      <p className="text-xs text-muted-foreground">{hospital.area}</p>
                     </div>
-                    <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-rose-400 shadow-sm">
+                    <span className="shrink-0 text-xs font-semibold px-2 py-1 rounded-lg bg-muted border border-border text-critical">
                       {hospital.distanceKm} km
                     </span>
                   </div>
@@ -129,46 +127,46 @@ export const NearbyHospitalDirectory: React.FC = () => {
                   <div className="grid grid-cols-2 gap-2">
                     {/* ICU Beds Status */}
                     <div
-                      className={`p-2.5 rounded-xl border flex items-center gap-2 ${
+                      className={`p-3 rounded-xl border flex items-center gap-2 ${
                         hospital.icuBedsAvailable > 8
-                          ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-300'
+                          ? 'bg-ready-soft border-border text-ready'
                           : hospital.icuBedsAvailable > 0
-                          ? 'bg-amber-950/40 border-amber-800/60 text-amber-300'
-                          : 'bg-rose-950/40 border-rose-800/60 text-rose-300'
+                          ? 'bg-attention-soft border-border text-attention'
+                          : 'bg-critical-soft border-border text-critical'
                       }`}
                     >
                       <Bed className="w-4 h-4 shrink-0" />
                       <div>
-                        <div className="text-[8px] uppercase font-bold tracking-wider opacity-80">
-                          ICU BEDS
+                        <div className="text-xs font-semibold opacity-80">
+                          ICU beds
                         </div>
-                        <div className="text-sm font-bold">{hospital.icuBedsAvailable} OPEN</div>
+                        <div className="text-sm font-semibold">{hospital.icuBedsAvailable} OPEN</div>
                       </div>
                     </div>
 
                     {/* Trauma Tier */}
-                    <div className="bg-slate-900/90 border border-slate-800 p-2.5 rounded-xl flex items-center gap-2 text-slate-200">
-                      <Shield className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <div className="bg-muted border border-border p-3 rounded-xl flex items-center gap-2 text-foreground">
+                      <Shield className="w-4 h-4 text-muted-foreground shrink-0" />
                       <div>
-                        <div className="text-[8px] uppercase font-bold tracking-wider text-slate-500">
-                          TRAUMA TIER
+                        <div className="text-xs font-semibold text-muted-foreground">
+                          Trauma tier
                         </div>
-                        <div className="text-[11px] font-bold text-cyan-300">
-                          LEVEL {hospital.traumaLevel} {hospital.traumaLevel === 1 ? 'TERTIARY' : 'SECONDARY'}
+                        <div className="text-xs font-semibold text-muted-foreground">
+                          Level {hospital.traumaLevel} {hospital.traumaLevel === 1 ? 'tertiary' : 'secondary'}
                         </div>
                       </div>
                     </div>
                   </div>
 
                   {/* Liquid Oxygen and ER Readiness */}
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
                     <span className="flex items-center gap-1 font-medium">
-                      <Wind className={`w-3 h-3 ${hospital.oxygenAvailable ? 'text-emerald-400' : 'text-rose-400'}`} />
-                      {hospital.oxygenAvailable ? 'O2 PLANT READY' : 'O2 REFILL REQ'}
+                      <Wind className={`w-3 h-3 ${hospital.oxygenAvailable ? 'text-ready' : 'text-critical'}`} />
+                      {hospital.oxygenAvailable ? 'Oxygen available' : 'Oxygen refill needed'}
                     </span>
-                    <span className="flex items-center gap-1 font-medium text-slate-300">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                      24X7 ER INTAKE
+                    <span className="flex items-center gap-1 font-medium text-muted-foreground">
+                      <CheckCircle2 className="w-4 h-4 text-ready" />
+                      24x7 ER intake
                     </span>
                   </div>
                 </div>
@@ -177,20 +175,20 @@ export const NearbyHospitalDirectory: React.FC = () => {
                 <div className="pt-1 flex items-center gap-2">
                   <a
                     href={`tel:${hospital.contactNumber}`}
-                    className="flex-1 flex items-center justify-between px-3 py-2 bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700/80 rounded-xl text-[11px] font-bold transition active:scale-95 shadow-sm"
+                    className="flex-1 flex items-center justify-between px-3 py-2 bg-white hover:bg-muted text-foreground border border-border rounded-xl text-xs font-semibold transition-colors"
                   >
-                    <span>EMERGENCY HOTLINE</span>
-                    <Phone className="w-3 h-3 text-emerald-400" />
+                    <span>Emergency hotline</span>
+                    <Phone className="w-4 h-4 text-ready" />
                   </a>
 
                   <a
                     href={`https://www.google.com/maps/dir/?api=1&destination=${hospital.latitude},${hospital.longitude}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="w-8 h-8 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 rounded-xl flex items-center justify-center transition shadow-sm hover:text-white"
+                    className="w-8 h-8 bg-white hover:bg-muted text-muted-foreground border border-border rounded-xl flex items-center justify-center transition-colors hover:text-foreground"
                     title="Open in Maps"
                   >
-                    <ArrowUpRight className="w-3.5 h-3.5 text-rose-400" />
+                    <ArrowUpRight className="w-4 h-4 text-critical" />
                   </a>
                 </div>
               </div>

@@ -10,9 +10,7 @@ import {
   CreditCard,
   Building2,
   Clock,
-  ShieldCheck,
   HeartPulse,
-  Sparkles,
 } from 'lucide-react';
 
 export const PatientDashboard: React.FC = () => {
@@ -23,63 +21,41 @@ export const PatientDashboard: React.FC = () => {
   const tabs = [
     {
       id: 'sos' as const,
-      label: t('patient.tab_sos', 'EMERGENCY SOS'),
+      label: t('patient.tab_sos', 'Emergency SOS'),
       icon: AlertOctagon,
-      badge: activeAlert ? 'ACTIVE RADAR' : undefined,
+      badge: activeAlert ? 'Active' : undefined,
     },
     {
       id: 'healthCard' as const,
-      label: t('patient.tab_health_card', 'DIGITAL HEALTH CARD'),
+      label: t('patient.tab_health_card', 'Health card'),
       icon: CreditCard,
     },
     {
       id: 'hospitals' as const,
-      label: t('patient.tab_hospitals', 'NEARBY ER & ICU BEDS'),
+      label: t('patient.tab_hospitals', 'Nearby ER and ICU beds'),
       icon: Building2,
     },
     {
       id: 'history' as const,
-      label: t('patient.tab_history', 'EMERGENCY HISTORY'),
+      label: t('patient.tab_history', 'Emergency history'),
       icon: Clock,
     },
   ];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
-      {/* Patient Hero Double-Bezel Header */}
-      <div className="double-bezel shadow-xl">
-        <div className="double-bezel-inner p-4 flex flex-wrap items-center justify-between gap-3 bg-slate-950">
-          <div className="flex items-center gap-3">
-            <div className="relative w-10 h-10 rounded-xl bg-rose-950/80 border border-rose-700/80 flex items-center justify-center text-rose-400 shadow-md">
-              <HeartPulse className="w-5 h-5" />
-              {activeAlert && (
-                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 rounded-full animate-ping"></span>
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold font-mono text-white tracking-tight">{t('patient.hero_title', 'PATIENT EMERGENCY LIFELINE')}</h1>
-                <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700/80">
-                  {t('patient.hero_badge', 'CITIZEN PORTAL')}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                {t('patient.active_citizen', 'Active Citizen')}: <strong className="text-slate-100">{patientProfile.name}</strong> &bull; ABHA ID: <span className="text-slate-300">{patientProfile.abhaId}</span> &bull; 108 CAD Synced
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-950/60 border border-emerald-800/80 text-emerald-300 text-xs font-mono font-bold shadow-sm">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{t('patient.dpdp_encrypted', 'DPDP ACT 2023 ENCRYPTED')}</span>
-            </div>
+    <div className="max-w-7xl mx-auto space-y-3">
+      <section className="panel flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
+        <div className="flex items-center gap-3">
+          <HeartPulse className="size-5 text-muted-foreground" />
+          <div>
+            <h2 className="text-base">{patientProfile.name || t('patient.hero_title', 'Patient details')}</h2>
+            <p className="text-sm text-muted-foreground">ABHA ID · <bdi>{patientProfile.abhaId}</bdi></p>
           </div>
         </div>
-      </div>
+        <span className="hidden text-xs text-muted-foreground sm:block">Demo patient · 108 CAD</span>
+      </section>
 
-      {/* Modern Capsule Navigation Bar */}
-      <div className="flex items-center gap-1.5 border-b border-slate-800 pb-2.5 overflow-x-auto">
+      <div className="portal-tabs">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = patientTab === tab.id;
@@ -87,16 +63,12 @@ export const PatientDashboard: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setPatientTab(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
-                isActive
-                  ? 'bg-rose-600 text-white shadow-md'
-                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200'
-              }`}
+              aria-pressed={isActive}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
               {tab.badge && (
-                <span className="px-1.5 py-0.2 bg-amber-400 text-slate-950 text-[8px] font-bold rounded animate-pulse">
+                <span className="px-2 py-1 bg-attention-soft text-foreground text-xs font-semibold rounded">
                   {tab.badge}
                 </span>
               )}
@@ -106,7 +78,7 @@ export const PatientDashboard: React.FC = () => {
       </div>
 
       {/* Main Tab Surface */}
-      <div className="animate-in fade-in duration-150">
+      <div className="min-w-0">
         {patientTab === 'sos' && <CitizenSOSView />}
         {patientTab === 'healthCard' && <DigitalHealthCard />}
         {patientTab === 'hospitals' && <NearbyHospitalDirectory />}

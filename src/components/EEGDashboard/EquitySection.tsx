@@ -19,91 +19,70 @@ export const EquitySection: React.FC<EquitySectionProps> = ({ metrics }) => {
   return (
     <div className="space-y-4">
       {/* Equity KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {/* 2G vs 5G Access Parity */}
-        <div className="double-bezel">
-          <div className="double-bezel-inner p-3.5 space-y-2 bg-slate-950">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span className="font-bold uppercase tracking-wider text-[9px]">2G/5G ACCESS PARITY</span>
-              <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="panel">
+          <div className="panel-body p-4 space-y-2 bg-card">
+            <div className="flex items-center justify-between text-muted-foreground text-xs">
+              <span className="font-semibold text-xs">2G/5G access parity</span>
+              <Smartphone className="w-4 h-4 text-ready" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-mono font-extrabold text-white">{metrics.accessParity2Gvs5G.rate2G}%</span>
-              <span className="text-[10px] font-mono text-slate-400">2G SUCCESS</span>
+              <span className="text-2xl font-semibold text-foreground">{metrics.accessParity2Gvs5G.rate2G}%</span>
+              <span className="text-xs text-muted-foreground">2G success</span>
             </div>
-            <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
-              <div
-                className="bg-emerald-500 h-full rounded-full"
-                style={{ width: `${metrics.accessParity2Gvs5G.rate2G}%` }}
-              />
-            </div>
-            <p className="text-[10px] font-mono text-slate-400">
-              5G: <strong className="text-slate-200">{metrics.accessParity2Gvs5G.rate5G}%</strong> &bull; Parity Gap: &lt;2.6%
+            <p className="text-xs text-muted-foreground">
+              5G: <strong className="text-foreground">{metrics.accessParity2Gvs5G.rate5G}%</strong> &bull; Parity Gap: &lt;2.6%
             </p>
           </div>
         </div>
 
         {/* Peripheral Ward Coverage */}
-        <div className="double-bezel">
-          <div className="double-bezel-inner p-3.5 space-y-2 bg-slate-950">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span className="font-bold uppercase tracking-wider text-[9px]">OUTER WARD COVERAGE</span>
-              <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+        <div className="panel">
+          <div className="panel-body p-4 space-y-2 bg-card">
+            <div className="flex items-center justify-between text-muted-foreground text-xs">
+              <span className="font-semibold text-xs">Outer ward coverage</span>
+              <MapPin className="w-4 h-4 text-muted-foreground" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-mono font-extrabold text-white">{metrics.peripheralWardCoverageRate}%</span>
-              <span className="text-[10px] font-mono text-emerald-400 font-bold">HIGH EQUITY</span>
+              <span className="text-2xl font-semibold text-foreground">{metrics.peripheralWardCoverageRate}%</span>
+              <span className="text-xs text-ready font-semibold">High equity</span>
             </div>
-            <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
-              <div
-                className="bg-cyan-500 h-full rounded-full"
-                style={{ width: `${metrics.peripheralWardCoverageRate}%` }}
-              />
-            </div>
-            <p className="text-[10px] font-mono text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Kanakapura Rd, Kengeri, Peri-urban
             </p>
           </div>
         </div>
 
         {/* Vulnerable Demographic Coverage */}
-        <div className="double-bezel">
-          <div className="double-bezel-inner p-3.5 space-y-2 bg-slate-950">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span className="font-bold uppercase tracking-wider text-[9px]">VULNERABLE ACCESS</span>
-              <HeartHandshake className="w-3.5 h-3.5 text-rose-400" />
+        <div className="panel">
+          <div className="panel-body p-4 space-y-2 bg-card">
+            <div className="flex items-center justify-between text-muted-foreground text-xs">
+              <span className="font-semibold text-xs">Vulnerable access</span>
+              <HeartHandshake className="w-4 h-4 text-critical" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-mono font-extrabold text-white">{metrics.vulnerableUserSuccessRate}%</span>
-              <span className="text-[10px] font-mono text-slate-400">1-TAP PASS</span>
+              <span className="text-2xl font-semibold text-foreground">{metrics.vulnerableUserSuccessRate}%</span>
+              <span className="text-xs text-muted-foreground">1-tap pass</span>
             </div>
-            <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
-              <div
-                className="bg-rose-500 h-full rounded-full"
-                style={{ width: `${metrics.vulnerableUserSuccessRate}%` }}
-              />
-            </div>
-            <p className="text-[10px] font-mono text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Elderly &amp; motor-impaired unassisted
             </p>
           </div>
         </div>
 
         {/* Affordability Burden */}
-        <div className="double-bezel">
-          <div className="double-bezel-inner p-3.5 space-y-2 bg-slate-950">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span className="font-bold uppercase tracking-wider text-[9px]">CITIZEN COST BURDEN</span>
-              <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+        <div className="panel">
+          <div className="panel-body p-4 space-y-2 bg-card">
+            <div className="flex items-center justify-between text-muted-foreground text-xs">
+              <span className="font-semibold text-xs">Citizen cost burden</span>
+              <TrendingUp className="w-4 h-4 text-attention" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-mono font-extrabold text-emerald-400">₹0.00</span>
-              <span className="text-[10px] font-mono text-slate-400">PER SOS</span>
+              <span className="text-2xl font-semibold text-ready">₹0.00</span>
+              <span className="text-xs text-muted-foreground">Per SOS</span>
             </div>
-            <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
-              <div className="bg-emerald-400 h-full rounded-full w-full" />
-            </div>
-            <p className="text-[10px] font-mono text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Toll-free 108 CAD sponsored gateway
             </p>
           </div>
@@ -113,46 +92,34 @@ export const EquitySection: React.FC<EquitySectionProps> = ({ metrics }) => {
       {/* Language Breakdown & Research Insights */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Language Distribution */}
-        <div className="double-bezel">
-          <div className="double-bezel-inner p-4 space-y-3 bg-slate-950">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div className="panel">
+          <div className="panel-body p-4 space-y-3 bg-card">
+            <div className="flex items-center justify-between border-b border-border pb-2">
               <div className="flex items-center gap-2">
-                <Languages className="w-3.5 h-3.5 text-cyan-400" />
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-                  MULTILINGUAL &amp; LITERACY INCLUSION (SEC 3.4.1)
+                <Languages className="w-4 h-4 text-muted-foreground" />
+                <h3 className="text-sm font-semibold text-foreground">
+                  Language and literacy · Section 3.4.1
                 </h3>
               </div>
-              <span className="text-[9px] text-slate-400 font-mono">AUDIO + ICONS</span>
+              <span className="text-xs text-muted-foreground">Audio + icons</span>
             </div>
 
-            <div className="space-y-2.5 font-mono text-xs">
+            <div className="space-y-3 text-xs">
               {Object.entries(metrics.multiLanguageUsagePct)
                 .sort(([, a], [, b]) => (b ?? 0) - (a ?? 0))
                 .map(([code, pct], idx) => {
                   const info = LANGUAGE_MAP[code as LanguageCode];
-                  const colors = [
-                    'bg-amber-500 text-amber-400',
-                    'bg-cyan-500 text-cyan-400',
-                    'bg-emerald-500 text-emerald-400',
-                    'bg-rose-500 text-rose-400',
-                    'bg-violet-500 text-violet-400',
-                    'bg-blue-500 text-blue-400',
-                    'bg-orange-500 text-orange-400',
-                    'bg-teal-500 text-teal-400',
-                    'bg-pink-500 text-pink-400',
-                  ];
-                  const colorPair = colors[idx % colors.length];
-                  const [barColor, textColor] = colorPair.split(' ');
+                  const barColor = idx === 0 ? 'bg-action' : 'bg-slate-500';
                   const displayName = info
                     ? `${info.nativeName} (${info.name})`
                     : code.toUpperCase();
                   return (
                     <div key={code}>
-                      <div className="flex justify-between text-[11px] mb-1">
-                        <span className="text-slate-300 font-bold">{displayName}</span>
-                        <span className={`${textColor} font-bold`}>{pct}%</span>
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="text-muted-foreground font-semibold">{displayName}</span>
+                        <span className="font-medium">{pct}%</span>
                       </div>
-                      <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-800">
+                      <div className="w-full bg-muted h-2 rounded-full overflow-hidden border border-border">
                         <div
                           className={`${barColor} h-full rounded-full`}
                           style={{ width: `${pct}%` }}
@@ -166,27 +133,27 @@ export const EquitySection: React.FC<EquitySectionProps> = ({ metrics }) => {
         </div>
 
         {/* Digital Divide Mitigation */}
-        <div className="double-bezel">
-          <div className="double-bezel-inner p-4 space-y-3 bg-slate-950">
-            <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
-              <Users className="w-3.5 h-3.5 text-rose-400" />
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-                DIGITAL DIVIDE MITIGATION (ARORA ET AL. 2026)
+        <div className="panel">
+          <div className="panel-body p-4 space-y-3 bg-card">
+            <div className="flex items-center gap-2 border-b border-border pb-2">
+              <Users className="w-4 h-4 text-critical" />
+              <h3 className="text-sm font-semibold text-foreground">
+                Access on slower networks (Arora et al. 2026)
               </h3>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed font-sans">
-              In urban India, ~25% of citizens rely on 2G feature phones or spotty bandwidth. RESQLINK prevents exclusion through:
+            <p className="text-sm text-muted-foreground leading-relaxed font-sans">
+              People using a feature phone or a weak data connection can use the SMS fallback.
             </p>
 
             <div className="space-y-2 text-xs font-sans">
-              <div className="flex items-start gap-2 bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                <span><strong className="text-white">Twilio SMS Gateway:</strong> Dual-channel payload redundancy ensuring alerts succeed without data connectivity.</span>
+              <div className="flex items-start gap-2 bg-muted p-3 rounded-xl border border-border">
+                <CheckCircle className="w-4 h-4 text-ready shrink-0 mt-1" />
+                <span><strong className="text-foreground">Twilio SMS</strong> carries the request when mobile data is unavailable.</span>
               </div>
-              <div className="flex items-start gap-2 bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                <span><strong className="text-white">Zero-Learning Curve UI:</strong> High-contrast touch targets for elderly and differently-abled citizens.</span>
+              <div className="flex items-start gap-2 bg-muted p-3 rounded-xl border border-border">
+                <CheckCircle className="w-4 h-4 text-ready shrink-0 mt-1" />
+                <span><strong className="text-foreground">High contrast</strong> helps people with low vision find the SOS button.</span>
               </div>
             </div>
           </div>

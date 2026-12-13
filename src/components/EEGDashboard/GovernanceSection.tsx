@@ -5,9 +5,6 @@ import {
   FileCheck,
   Scale,
   Building,
-  CheckCircle,
-  AlertCircle,
-  HelpCircle,
 } from 'lucide-react';
 
 interface GovernanceSectionProps {
@@ -20,63 +17,51 @@ export const GovernanceSection: React.FC<GovernanceSectionProps> = ({ metrics })
       {/* Governance KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* DPDP Act Compliance */}
-        <div className="double-bezel">
-          <div className="double-bezel-inner p-3.5 space-y-2 bg-slate-950">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span className="font-bold uppercase tracking-wider text-[9px]">DPDP ACT 2023 COMPLIANCE</span>
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="panel">
+          <div className="panel-body p-4 space-y-2 bg-card">
+            <div className="flex items-center justify-between text-muted-foreground text-xs">
+              <span className="font-semibold text-xs">DPDP act 2023 compliance</span>
+              <ShieldCheck className="w-4 h-4 text-ready" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-mono font-extrabold text-emerald-400">{metrics.dpdpConsentCompliancePct}%</span>
-              <span className="text-[10px] font-mono text-slate-400">DATA MINIMIZED</span>
+              <span className="text-2xl font-semibold text-ready">{metrics.dpdpConsentCompliancePct}%</span>
+              <span className="text-xs text-muted-foreground">Data minimized</span>
             </div>
-            <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
-              <div className="bg-emerald-500 h-full rounded-full w-full" />
-            </div>
-            <p className="text-[10px] font-mono text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Ephemeral location retention; zero citizen profiling
             </p>
           </div>
         </div>
 
         {/* Audit Trail Completeness */}
-        <div className="double-bezel">
-          <div className="double-bezel-inner p-3.5 space-y-2 bg-slate-950">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span className="font-bold uppercase tracking-wider text-[9px]">AUDIT TRAIL COMPLETENESS</span>
-              <FileCheck className="w-3.5 h-3.5 text-cyan-400" />
+        <div className="panel">
+          <div className="panel-body p-4 space-y-2 bg-card">
+            <div className="flex items-center justify-between text-muted-foreground text-xs">
+              <span className="font-semibold text-xs">Audit trail completeness</span>
+              <FileCheck className="w-4 h-4 text-muted-foreground" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-mono font-extrabold text-cyan-400">{metrics.auditTrailCompletenessPct}%</span>
-              <span className="text-[10px] font-mono text-slate-400">HASHED LEDGER</span>
+              <span className="text-2xl font-semibold text-muted-foreground">{metrics.auditTrailCompletenessPct}%</span>
+              <span className="text-xs text-muted-foreground">Hashed ledger</span>
             </div>
-            <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
-              <div className="bg-cyan-500 h-full rounded-full w-full" />
-            </div>
-            <p className="text-[10px] font-mono text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Every trigger &amp; dispatch is cryptographically chained
             </p>
           </div>
         </div>
 
         {/* Algorithmic Bias Audit Score */}
-        <div className="double-bezel">
-          <div className="double-bezel-inner p-3.5 space-y-2 bg-slate-950">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span className="font-bold uppercase tracking-wider text-[9px]">ALGORITHMIC BIAS AUDIT</span>
-              <Scale className="w-3.5 h-3.5 text-amber-400" />
+        <div className="panel">
+          <div className="panel-body p-4 space-y-2 bg-card">
+            <div className="flex items-center justify-between text-muted-foreground text-xs">
+              <span className="font-semibold text-xs">Algorithmic bias audit</span>
+              <Scale className="w-4 h-4 text-attention" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-mono font-extrabold text-white">{metrics.algorithmicBiasAuditScorePct}%</span>
-              <span className="text-[10px] font-mono text-emerald-400 font-bold">FAIR ALLOCATION</span>
+              <span className="text-2xl font-semibold text-foreground">{metrics.algorithmicBiasAuditScorePct}%</span>
+              <span className="text-xs text-ready font-semibold">Fair allocation</span>
             </div>
-            <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
-              <div
-                className="bg-amber-500 h-full rounded-full"
-                style={{ width: `${metrics.algorithmicBiasAuditScorePct}%` }}
-              />
-            </div>
-            <p className="text-[10px] font-mono text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Ward parity weighting mitigates spatial neglect
             </p>
           </div>
@@ -84,67 +69,67 @@ export const GovernanceSection: React.FC<GovernanceSectionProps> = ({ metrics })
       </div>
 
       {/* Institutional Accountability Mapping Matrix (Section 3.4.3) */}
-      <div className="double-bezel">
-        <div className="double-bezel-inner p-4 space-y-3 bg-slate-950">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+      <div className="panel">
+        <div className="panel-body p-4 space-y-3 bg-card">
+          <div className="flex items-center justify-between border-b border-border pb-2">
             <div className="flex items-center gap-2">
-              <Building className="w-3.5 h-3.5 text-emerald-400" />
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-                INSTITUTIONAL ACCOUNTABILITY MAPPING (MEITY AI GOVERNANCE 2025)
+              <Building className="w-4 h-4 text-ready" />
+              <h3 className="text-sm font-semibold text-foreground">
+                Institutional accountability mapping (MeitY AI governance 2025)
               </h3>
             </div>
-            <span className="text-[9px] text-slate-400 font-mono">PAPER SEC 3.4.3 &bull; 5.3</span>
+            <span className="text-xs text-muted-foreground">Sections 3.4.3 and 5.3</span>
           </div>
 
-          <p className="text-xs text-slate-300 leading-relaxed font-sans">
+          <p className="text-sm text-muted-foreground leading-relaxed font-sans">
             To prevent opaque liability diffusion in AI emergency systems, responsibilities are mapped across 4 operational tiers:
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1">
+            <div className="bg-muted p-3 rounded-xl border border-border space-y-1">
               <div className="flex items-center justify-between">
-                <strong className="text-white font-mono text-xs">1. Client Application &amp; UI Layer</strong>
-                <span className="text-[9px] font-mono text-cyan-400 bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-800">
-                  RESQLINK TEAM
+                <strong className="text-foreground text-xs">1. Client Application &amp; UI Layer</strong>
+                <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded border border-border">
+                  RESQLINK team
                 </span>
               </div>
-              <p className="text-slate-400 text-[11px] font-sans">
+              <p className="text-muted-foreground text-xs font-sans">
                 Accessible zero-barrier SOS triggers, offline caching, high-contrast usability, and DPDP consent telemetry.
               </p>
             </div>
 
-            <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1">
+            <div className="bg-muted p-3 rounded-xl border border-border space-y-1">
               <div className="flex items-center justify-between">
-                <strong className="text-white font-mono text-xs">2. AI Dispatch &amp; Geolocation Engine</strong>
-                <span className="text-[9px] font-mono text-indigo-400 bg-indigo-950/60 px-1.5 py-0.5 rounded border border-indigo-800">
-                  ALGORITHM &amp; MEITY
+                <strong className="text-foreground text-xs">2. AI Dispatch &amp; Geolocation Engine</strong>
+                <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded border border-border">
+                  Algorithm and MeitY
                 </span>
               </div>
-              <p className="text-slate-400 text-[11px] font-sans">
+              <p className="text-muted-foreground text-xs font-sans">
                 Location-Lock dual verification, ward equity weighting, bias mitigation across BBMP wards, and triage scoring.
               </p>
             </div>
 
-            <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1">
+            <div className="bg-muted p-3 rounded-xl border border-border space-y-1">
               <div className="flex items-center justify-between">
-                <strong className="text-white font-mono text-xs">3. Third-Party Telecom &amp; Maps Gateway</strong>
-                <span className="text-[9px] font-mono text-amber-400 bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-800">
-                  CARRIER SLA (TWILIO)
+                <strong className="text-foreground text-xs">3. Third-Party Telecom &amp; Maps Gateway</strong>
+                <span className="text-xs text-attention bg-attention-soft px-2 py-1 rounded border border-border">
+                  Carrier sla (Twilio)
                 </span>
               </div>
-              <p className="text-slate-400 text-[11px] font-sans">
+              <p className="text-muted-foreground text-xs font-sans">
                 Contractual carrier uptime for 2G SMS delivery and GNSS geocoding resolution with automatic network fallback.
               </p>
             </div>
 
-            <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1">
+            <div className="bg-muted p-3 rounded-xl border border-border space-y-1">
               <div className="flex items-center justify-between">
-                <strong className="text-white font-mono text-xs">4. First Responders &amp; Hospital Trauma</strong>
-                <span className="text-[9px] font-mono text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-800">
-                  108 FLEET &amp; ER
+                <strong className="text-foreground text-xs">4. First Responders &amp; Hospital Trauma</strong>
+                <span className="text-xs text-ready bg-ready-soft px-2 py-1 rounded border border-border">
+                  108 fleet and ER
                 </span>
               </div>
-              <p className="text-slate-400 text-[11px] font-sans">
+              <p className="text-muted-foreground text-xs font-sans">
                 Physical ambulance navigation, ALS paramedic clinical protocols on-scene, and ER trauma bed admissions.
               </p>
             </div>

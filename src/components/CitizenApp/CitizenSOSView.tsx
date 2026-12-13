@@ -23,12 +23,8 @@ import {
   Wifi,
   WifiOff,
   Signal,
-  ShieldCheck,
   AlertCircle,
   Volume2,
-  Sparkles,
-  Zap,
-  Activity,
   Phone,
   X,
 } from 'lucide-react';
@@ -52,48 +48,42 @@ export const CitizenSOSView: React.FC = () => {
   const [callStatus, setCallStatus] = useState<string | null>(null);
   const [isCallInProgress, setIsCallInProgress] = useState(false);
 
-  const categories: { id: EmergencyCategory; label: NonNullable<ReturnType<typeof getAllTranslations>>; icon: any; color: string; badge: string }[] = [
+  const categories: { id: EmergencyCategory; label: NonNullable<ReturnType<typeof getAllTranslations>>; icon: typeof HeartPulse; badge: string }[] = [
     {
       id: 'CARDIAC',
       label: getAllTranslations('sos.cardiac') ?? { en: t('sos.cardiac') },
       icon: HeartPulse,
-      color: 'text-rose-400 bg-rose-950/60 border-rose-700/60',
-      badge: 'ALS UNIT',
+      badge: 'ALS unit',
     },
     {
       id: 'TRAUMA_ACCIDENT',
       label: getAllTranslations('sos.trauma') ?? { en: t('sos.trauma') },
       icon: Car,
-      color: 'text-amber-400 bg-amber-950/60 border-amber-700/60',
-      badge: 'TRAUMA L1',
+      badge: 'Trauma L1',
     },
     {
       id: 'STROKE',
       label: getAllTranslations('sos.stroke') ?? { en: t('sos.stroke') },
       icon: Brain,
-      color: 'text-purple-400 bg-purple-950/60 border-purple-700/60',
-      badge: 'NEURO HUB',
+      badge: 'Neuro',
     },
     {
       id: 'RESPIRATORY',
       label: getAllTranslations('sos.respiratory') ?? { en: t('sos.respiratory') },
       icon: Wind,
-      color: 'text-cyan-400 bg-cyan-950/60 border-cyan-700/60',
-      badge: 'O2 SUPPORT',
+      badge: 'O₂ support',
     },
     {
       id: 'ELDERLY_FALL',
       label: getAllTranslations('sos.elderly_fall') ?? { en: t('sos.elderly_fall') },
       icon: UserCheck,
-      color: 'text-emerald-400 bg-emerald-950/60 border-emerald-700/60',
-      badge: 'BLS UNIT',
+      badge: 'BLS unit',
     },
     {
       id: 'GENERAL_MEDICAL',
       label: getAllTranslations('sos.general') ?? { en: t('sos.general') },
       icon: Stethoscope,
-      color: 'text-blue-400 bg-blue-950/60 border-blue-700/60',
-      badge: 'TRIAGE',
+      badge: 'Triage',
     },
   ];
 
@@ -153,50 +143,48 @@ export const CitizenSOSView: React.FC = () => {
 
   return (
     <div
-      className={`citizen-surface max-w-3xl mx-auto space-y-5 rounded-3xl p-3 sm:p-5 transition-colors duration-200 ${
+      className={`citizen-surface space-y-3 transition-colors duration-200 ${
         assistiveHighContrast ? 'bg-black text-yellow-300' : ''
       }`}
     >
-      {/* Top Telemetry & Location Bar */}
-      <div className="double-bezel shadow-xl">
-        <div className="double-bezel-inner p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+
+      <div className="panel">
+        <div className="panel-body p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-rose-950/80 border border-rose-700/60 flex items-center justify-center text-rose-400 shadow-md">
-              <MapPin className="w-4.5 h-4.5" />
-            </div>
+            <MapPin className="size-4 shrink-0 text-muted-foreground" />
             <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[9px] uppercase font-mono font-bold tracking-widest text-slate-400">
-                  {t('sos.gps_telemetry', 'GPS TELEMETRY')}
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {t('sos.gps_telemetry', 'Location')}
                 </span>
-                <span className="text-[9px] font-mono text-emerald-400 font-bold px-1.5 py-0.2 rounded bg-emerald-950/80 border border-emerald-800/60">
-                  {selectedPreset.isPeripheral ? t('sos.peripheral_ward', 'PERIPHERAL WARD') : t('sos.core_ward', 'CORE WARD')}
+                <span className="text-xs text-ready font-semibold px-2 py-1 rounded bg-ready-soft border border-border">
+                  {selectedPreset.isPeripheral ? t('sos.peripheral_ward', 'Outer ward') : t('sos.core_ward', 'Central ward')}
                 </span>
               </div>
-              <div className="text-sm font-bold text-slate-900 font-mono tracking-tight">
-                {selectedPreset.name} <span className="text-slate-500 text-xs font-normal">({selectedPreset.ward})</span>
+              <div className="text-sm font-semibold text-foreground">
+                {selectedPreset.name} <span className="text-muted-foreground text-xs font-normal">({selectedPreset.ward})</span>
               </div>
             </div>
           </div>
 
           {/* Network Tier Pill */}
-          <div className="flex items-center gap-2 text-xs font-mono font-bold px-3 py-1.5 rounded-xl border bg-slate-900 shadow-inner">
+          <div className="flex items-center gap-2 text-xs font-medium">
             {networkTier === '5G_HIGH_SPEED' && (
               <>
-                <Wifi className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-emerald-300">{t('sos.broadband_5g', '5G BROADBAND')}</span>
+                <Wifi className="w-4 h-4 text-ready" />
+                <span className="text-ready">{t('sos.broadband_5g', '5G broadband')}</span>
               </>
             )}
             {networkTier === '3G_SPOTTY' && (
               <>
-                <Signal className="w-3.5 h-3.5 text-amber-400" />
-                <span className="text-amber-300">{t('sos.spotty_3g', '3G SPOTTY (JITTER)')}</span>
+                <Signal className="w-4 h-4 text-attention" />
+                <span className="text-attention">{t('sos.spotty_3g', '3G · weak signal')}</span>
               </>
             )}
             {networkTier === '2G_SMS_FALLBACK' && (
               <>
-                <WifiOff className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
-                <span className="text-rose-300">{t('sos.fallback_2g', '2G SMS FALLBACK ACTIVE')}</span>
+                <WifiOff className="w-4 h-4 text-critical" />
+                <span className="text-critical">{t('sos.fallback_2g', '2G · SMS fallback')}</span>
               </>
             )}
           </div>
@@ -204,26 +192,26 @@ export const CitizenSOSView: React.FC = () => {
       </div>
 
       {callStatus && (
-        <div role="status" className="mb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 shadow-sm">
-          <div className="space-y-0.5">
-            <strong className="block font-bold">Emergency Call Status</strong>
+        <div role="status" className="mb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-border bg-attention-soft p-4 text-xs text-attention">
+          <div className="space-y-1">
+            <strong className="block font-semibold">Emergency Call Status</strong>
             <span>{callStatus}</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {getValidatedEmergencyContact() && (
               <a
                 href={`tel:${getValidatedEmergencyContact()}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-critical text-white font-semibold text-xs hover:bg-red-800 transition-colors cursor-pointer"
                 aria-label={`Call emergency contact ${formatEmergencyContact(EMERGENCY_CONTACT_NUMBER)}`}
               >
-                <Phone className="w-3.5 h-3.5" />
+                <Phone className="w-4 h-4" />
                 <span>Call {formatEmergencyContact(EMERGENCY_CONTACT_NUMBER)}</span>
               </a>
             )}
             <button
               type="button"
               onClick={() => setCallStatus(null)}
-              className="rounded-lg p-1 hover:bg-amber-100 text-amber-800"
+              className="rounded-lg p-1 hover:bg-muted text-attention"
               aria-label="Dismiss call status"
             >
               <X className="h-4 w-4" />
@@ -234,7 +222,7 @@ export const CitizenSOSView: React.FC = () => {
 
       {/* ACTIVE EMERGENCY VIEW vs IDLE SOS TRIGGER */}
       {activeAlert ? (
-        <div className="space-y-5 animate-in fade-in duration-200">
+        <div className="space-y-5 duration-200">
           {/* Location Lock Feedback */}
           {activeAlert.locationLockState && (
             <LocationLockIndicator
@@ -244,19 +232,19 @@ export const CitizenSOSView: React.FC = () => {
             />
           )}
 
-          {/* AI Voice Dispatcher Broadcast Card */}
-          <div className="double-bezel shadow-xl">
-            <div className="double-bezel-inner p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 bg-indigo-950/40 border border-indigo-700/60 rounded-2xl">
+          {/* Voice update Broadcast Card */}
+          <div className="panel">
+            <div className="panel-body p-4 sm:p-4 flex flex-wrap items-center justify-between gap-3 bg-muted border border-border rounded-xl">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-indigo-950 border border-indigo-600/80 flex items-center justify-center text-indigo-400 shrink-0 shadow-md">
-                  <Volume2 className="w-4.5 h-4.5 animate-pulse" />
+                <div className="w-9 h-9 shrink-0 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0">
+                  <Volume2 className="w-4 h-4" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono font-bold text-white uppercase">AI Voice Dispatcher</span>
-                    <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">AUTOMATED BROADCAST</span>
+                    <span className="text-xs font-semibold text-foreground">Voice update</span>
+                    <span className="text-xs font-semibold px-2 py-1 rounded bg-ready-soft text-ready border border-border">Automated broadcast</span>
                   </div>
-                  <p className="text-[11px] text-slate-300 font-mono mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Live voice report announced for <strong>{activeAlert.category.replace(/_/g, ' ')}</strong> emergency
                   </p>
                 </div>
@@ -277,10 +265,10 @@ export const CitizenSOSView: React.FC = () => {
                   }
                   audioService.speak(speech, language);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-mono font-bold text-xs flex items-center gap-1.5 shadow-md shadow-indigo-600/30 transition cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-foreground hover:bg-slate-700 text-white font-semibold text-xs flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <Volume2 className="w-3.5 h-3.5" />
-                <span>Replay AI Voice</span>
+                <Volume2 className="w-4 h-4" />
+                <span>Replay announcement</span>
               </button>
             </div>
           </div>
@@ -299,29 +287,29 @@ export const CitizenSOSView: React.FC = () => {
           />
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {isCallPromptOpen && (
-            <div role="dialog" aria-modal="true" aria-labelledby="emergency-call-title" className="rounded-2xl border-2 border-rose-500 bg-rose-50 p-4 shadow-lg">
+            <div role="dialog" aria-modal="true" aria-labelledby="emergency-call-title" className="rounded-xl border-2 border-critical bg-critical-soft p-4">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white"><Phone className="h-5 w-5" /></div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-critical text-white"><Phone className="h-5 w-5" /></div>
                 <div className="min-w-0 flex-1">
-                  <h2 id="emergency-call-title" className="font-bold text-rose-950">Confirm Emergency Call</h2>
-                  <p className="mt-1 text-xs leading-relaxed text-rose-900">
-                    Emergency Contact: <strong>{formatEmergencyContact(EMERGENCY_CONTACT_NUMBER)}</strong>. Confirming will dispatch response units and initiate a phone call via your device.
+                  <h2 id="emergency-call-title" className="font-semibold text-critical">Confirm call</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-critical">
+                    Emergency Contact: <strong>{formatEmergencyContact(EMERGENCY_CONTACT_NUMBER)}</strong>. Dispatch is simulated. Your device will open the phone app for this number.
                   </p>
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap justify-end gap-2">
-                <button type="button" onClick={() => setIsCallPromptOpen(false)} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+                <button type="button" onClick={() => setIsCallPromptOpen(false)} className="rounded-xl border border-border bg-white px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted cursor-pointer">Cancel</button>
                 <a
                   href={`tel:${getValidatedEmergencyContact() || ''}`}
                   onClick={() => {
                     void handleConfirmedEmergency();
                   }}
-                  className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-rose-700 cursor-pointer inline-flex items-center gap-1.5"
+                  className="rounded-xl bg-critical px-4 py-2 text-xs font-semibold text-white hover:bg-red-800 cursor-pointer inline-flex items-center gap-2"
                   autoFocus
                 >
-                  <Phone className="w-3.5 h-3.5" />
+                  <Phone className="w-4 h-4" />
                   <span>Call {formatEmergencyContact(EMERGENCY_CONTACT_NUMBER)}</span>
                 </a>
               </div>
@@ -329,108 +317,77 @@ export const CitizenSOSView: React.FC = () => {
           )}
 
           {/* Emergency Category Selector */}
-          <div className="care-panel space-y-2.5 rounded-2xl border p-4">
+          <div className="care-panel space-y-2 p-3 sm:p-4">
             <div className="flex items-center justify-between px-1">
-              <label className="text-xs font-mono font-bold text-slate-700 uppercase tracking-widest flex items-center gap-1.5">
-                <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
-                <span>{t('sos.select_classification', '1. SELECT EMERGENCY CLASSIFICATION:')}</span>
+              <label className="text-xs font-semibold text-foreground flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-muted-foreground" />
+                <span>{t('sos.select_classification', 'Emergency type')}</span>
               </label>
-              <span className="text-[10px] font-mono text-slate-600 font-bold bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                {t('sos.optional_detail', 'OPTIONAL DETAIL')}
+              <span className="text-xs text-muted-foreground">
+                {t('sos.optional_detail', 'Optional')}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {categories.map((cat) => {
                 const Icon = cat.icon;
                 const isSelected = selectedCategory === cat.id;
                 return (
                   <button
                     key={cat.id}
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`p-3 rounded-2xl border text-left transition-all duration-200 relative overflow-hidden flex flex-col justify-between min-h-[90px] cursor-pointer active:scale-[0.98] ${
+                    className={`min-h-14 rounded-lg border p-2 text-start transition-colors sm:p-4 ${
                       isSelected
-                        ? 'bg-rose-50 border-rose-500 shadow-md ring-1 ring-rose-500'
-                        : 'bg-white border-slate-200 hover:border-slate-300 text-slate-600 hover:bg-slate-50'
+                        ? 'bg-action-soft border-action ring-1 ring-action'
+                        : 'bg-white border-border hover:bg-muted'
                     }`}
                   >
-                    <div className="flex items-center justify-between w-full mb-1">
-                      <div
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${
-                          isSelected
-                            ? 'bg-rose-600 text-white shadow-md'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${
-                        isSelected ? 'bg-rose-100 border-rose-600 text-rose-700' : 'bg-slate-100 border-slate-200 text-slate-500'
-                      }`}>
-                        {cat.badge}
+                    <span className="flex items-center gap-2">
+                      <Icon className="hidden size-4 sm:block" />
+                      <span className="min-w-0">
+                        <span className="block text-[13px] font-medium sm:text-sm">
+                          {cat.label[language] || cat.label.en || cat.id}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">{cat.badge}</span>
                       </span>
-                    </div>
-                    <div>
-                      <div className={`font-bold text-xs leading-tight ${isSelected ? 'text-rose-950 font-extrabold' : 'text-slate-900'}`}>
-                        {cat.label[language] || cat.label.en || cat.id}
-                      </div>
-                    </div>
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* MASSIVE ONE-TAP SOS BUTTON - Tactical Beacon */}
-          <div className="py-4 flex flex-col items-center justify-center text-center">
-            <div className="relative flex items-center justify-center">
-              {/* Concentric Radiant Waves */}
-              <div className="absolute w-64 h-64 rounded-full bg-rose-600/20 animate-sos-radiant-1 pointer-events-none"></div>
-              <div className="absolute w-64 h-64 rounded-full bg-rose-600/15 animate-sos-radiant-2 pointer-events-none"></div>
-              <div className="absolute w-64 h-64 rounded-full bg-rose-600/10 animate-sos-radiant-3 pointer-events-none"></div>
-
-              {/* Central Tactile Button */}
-              <button
-                onClick={handleSOSTrigger}
-                disabled={isSimulating || isCallInProgress}
-                className={`relative w-48 h-48 rounded-full bg-rose-600 text-white font-black shadow-xl shadow-rose-600/35 border-4 border-white active:scale-95 transition-all duration-200 transform flex flex-col items-center justify-center gap-1 cursor-pointer group hover:bg-rose-700 ${
-                  isSimulating || isCallInProgress ? 'opacity-70 animate-pulse' : ''
-                }`}
-                aria-label="One-tap SOS Emergency Button"
-              >
-                <span className="text-4xl font-black font-mono tracking-widest text-white drop-shadow-md group-hover:scale-110 transition-transform">
-                  SOS
-                </span>
-                <span className="text-[10px] font-bold tracking-wider uppercase px-4 text-center text-rose-100 leading-tight">
-                  {t('sos.activate')}
-                </span>
-                <span className="text-[8px] text-white/90 font-mono tracking-widest font-bold mt-0.5 bg-black/30 px-2 py-0.5 rounded-full border border-white/20">
-                  {t('sos.get_help_now', 'GET HELP NOW')}
-                </span>
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-600 max-w-lg mt-6 text-center leading-relaxed">
-              {t('sos.helper_note', 'Request help first. RESQLINK will share your location with the response team. You can add more detail if you are able.')}
+          <div className="space-y-3">
+            <button
+              onClick={handleSOSTrigger}
+              disabled={isSimulating || isCallInProgress}
+              className="flex min-h-16 w-full items-center justify-center gap-4 rounded-xl bg-critical px-4 py-3 font-semibold text-white hover:bg-red-800 disabled:opacity-70"
+            >
+              <span className="text-2xl">SOS</span>
+              <span className="border-s border-white/50 ps-4">{t('sos.activate')}</span>
+            </button>
+            <p className="text-center text-sm leading-5 text-muted-foreground">
+              {t('sos.helper_note', 'This is a simulation. Confirming a call opens your device’s phone app with the configured number.')}
             </p>
           </div>
 
           {/* Quick Voice & Accessibility Help Banner */}
-          <div className="care-panel p-3.5 rounded-2xl border flex items-center justify-between text-xs text-slate-700 shadow-sm">
+          <div className="care-panel p-4 rounded-xl border flex items-center justify-between text-xs text-foreground">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-indigo-950 border border-indigo-800 text-indigo-400 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 shrink-0 rounded-xl bg-muted border border-border text-muted-foreground flex items-center justify-center">
                 <Volume2 className="w-4 h-4" />
               </div>
               <div>
-                <strong className="text-slate-900 block font-bold text-xs">
+                <strong className="text-foreground block font-semibold text-xs">
                   {t('sos.voice_support_title', 'Voice and accessibility support')}
                 </strong>
-                <span className="text-[11px] text-slate-600">
+                <span className="text-xs text-muted-foreground">
                   {t('sos.voice_support_desc', 'Guidance is available in English, ಕನ್ನಡ, and हिन्दी during an active response.')}
                 </span>
               </div>
             </div>
-            <span className="text-[10px] bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 font-mono font-bold">
+            <span className="text-xs bg-muted text-muted-foreground px-3 py-1 rounded-lg border border-border font-semibold">
               UN SDG 3 &bull; 11
             </span>
           </div>
