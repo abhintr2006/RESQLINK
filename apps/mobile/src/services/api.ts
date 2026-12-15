@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { createResqLinkApi } from '@resqlink/shared/services/apiClient';
 import { buildWsUrlFromApiBase } from '@resqlink/shared/services/wsClient';
 import { secureAuthStorage } from './secureAuthStorage';
@@ -9,14 +10,30 @@ export function setRuntimeApiBaseUrl(url: string | null): void {
   runtimeApiOverride = url ? url.trim() : null;
 }
 
+function getExpoHostIp(): string | null {
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (!hostUri) return null;
+  const host = hostUri.split(':')[0]?.trim();
+  if (!host || host === 'localhost' || host === '127.0.0.1') return null;
+  return host;
+}
+
 /**
- * Resolve the FastAPI base URL for Android Emulator (10.0.2.2), iOS Simulator, or LAN/Prod override.
+ * Resolve the FastAPI base URL:
+ * 1) Runtime login override, 2) EXPO_PUBLIC_API_BASE_URL, 3) Expo Go LAN host IP, 4) Emulator default.
  */
 export function getMobileApiBaseUrl(): string {
+  const expoHostIp = getExpoHostIp();
+  const fallbackBase = expoHostIp
+    ? `http://${expoHostIp}:8000/api`
+    : Platform.OS === 'android'
+      ? 'http://10.0.2.2:8000/api'
+      : 'http://localhost:8000/api';
+
   const candidate =
     runtimeApiOverride ||
     process.env.EXPO_PUBLIC_API_BASE_URL?.trim() ||
-    (Platform.OS === 'android' ? 'http://10.0.2.2:8000/api' : 'http://localhost:8000/api');
+    fallbackBase;
 
   const clean = candidate.replace(/\/+$/, '');
   return clean.endsWith('/api') ? clean : `${clean}/api`;
