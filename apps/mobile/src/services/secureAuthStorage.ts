@@ -1,0 +1,58 @@
+import { Platform } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import type { TokenStorage } from '@resqlink/shared/services/apiClient';
+
+const TOKEN_KEY = 'resqlink_access_token';
+let memoryFallback: string | null = null;
+
+/**
+ * Encrypted JWT token persistence backed by Android Keystore / iOS Keychain.
+ */
+export const secureAuthStorage: TokenStorage = {
+  async getToken() {
+    if (Platform.OS === 'web') {
+      try {
+        return window.localStorage.getItem(TOKEN_KEY);
+      } catch {
+        return memoryFallback;
+      }
+    }
+    try {
+      return await SecureStore.getItemAsync(TOKEN_KEY);
+    } catch {
+      return memoryFallback;
+    }
+  },
+  async setToken(token: string) {
+    memoryFallback = token;
+    if (Platform.OS === 'web') {
+      try {
+        window.localStorage.setItem(TOKEN_KEY, token);
+      } catch {
+        // Keep in-memory fallback when web storage is unavailable.
+      }
+      return;
+    }
+    await SecureStore.setItemAsync(TOKEN_KEY, token);
+  },
+  async hasToken() {
+    const token = await this.getToken();
+    return Boolean(token);
+  },
+  async clear() {
+    memoryFallback = null;
+    if (Platform.OS === 'web') {
+      try {
+        window.localStorage.removeItem(TOKEN_KEY);
+      } catch {
+        // Ignore storage errors on clear.
+      }
+      return;
+    }
+    try {
+      await SecureStore.deleteItemAsync(TOKEN_KEY);
+    } catch {
+      // Ignore secure store errors if key is already absent.
+    }
+  },
+};
