@@ -5,7 +5,6 @@ import {
   Crosshair,
   ShieldCheck,
   AlertCircle,
-  Satellite,
 } from 'lucide-react';
 
 interface LocationLockIndicatorProps {
@@ -19,37 +18,28 @@ export const LocationLockIndicator: React.FC<LocationLockIndicatorProps> = ({
   location,
 }) => {
   const { isLocked, samples, confidenceScore } = lockState;
+  if (!isLocked || location.provider === 'MANUAL_PRESET') {
+    return (
+      <div className="panel p-4 text-xs">
+        <strong>{location.provider === 'MANUAL_PRESET' ? 'Manual location' : 'Unverified device location'}</strong>
+        <p className="mt-1 text-muted-foreground">
+          {location.latitude.toFixed(5)}, {location.longitude.toFixed(5)} · GPS verification unavailable
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="tactical-glass rounded-xl p-4 text-xs">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-3">
-          <div
-            className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-              isLocked
-                ? 'bg-ready-soft border border-border text-ready'
-                : 'bg-attention-soft border border-border text-attention'
-            }`}
-          >
-            {isLocked ? <ShieldCheck className="w-4 h-4" /> : <Satellite className="w-4 h-4" />}
+          <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-ready-soft border border-border text-ready">
+            <ShieldCheck className="w-4 h-4" />
           </div>
           <div>
-            <div className="font-semibold text-foreground flex items-center gap-2 text-xs">
-              <span>Location check</span>
-              {isLocked ? (
-                <span className="text-xs bg-ready-soft text-ready px-2 py-1 rounded border border-ready font-semibold">
-                  Location verified
-                </span>
-              ) : (
-                <span className="text-xs bg-attention-soft text-attention px-2 py-1 rounded border border-attention font-semibold">
-                  Checking location
-                </span>
-              )}
-            </div>
+            <strong>Location verified</strong>
             <p className="text-muted-foreground text-xs mt-1">
-              {isLocked
-                ? `GPS fix stabilized (Radius: ±${Math.round(location.accuracy)}m, Confidence: ${confidenceScore}%)`
-                : 'Acquiring multiple GPS fixes to prevent false dispatch...'}
+              GPS accuracy ±{Math.round(location.accuracy)} m
             </p>
           </div>
         </div>
@@ -90,7 +80,7 @@ export const LocationLockIndicator: React.FC<LocationLockIndicatorProps> = ({
         >
           <div className="flex items-center gap-2">
             <Crosshair className="w-4 h-4" />
-            <span className="text-xs">Second reading · difference &lt;15 m</span>
+            <span className="text-xs">Second reading · difference ≤25 m</span>
           </div>
           {samples.length >= 2 ? (
             <CheckCircle2 className="w-4 h-4 text-ready" />

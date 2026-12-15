@@ -57,7 +57,7 @@ export default function HealthCardScreen() {
           <View>
             <Text style={[styles.pageTitle, { color: palette.textPrimary }]}>ABHA health card</Text>
             <Text style={[styles.pageSub, { color: palette.textMuted }]}>
-              Shared with ambulance & ER trauma bay on SOS
+              Your medical details
             </Text>
           </View>
 
@@ -106,19 +106,19 @@ export default function HealthCardScreen() {
                 {patientProfile.name}
               </Text>
               <Text style={[styles.abhaText, { color: palette.textMuted }]}>
-                ABHA · {patientProfile.abhaId}
+                ABHA · {patientProfile.abhaId || 'Not linked'}
               </Text>
             </View>
             <View style={[styles.bloodBadge, { backgroundColor: palette.accentSoft, borderColor: palette.border }]}>
               <Text style={[styles.bloodText, { color: palette.accent }]}>
-                {patientProfile.bloodGroup}
+                {patientProfile.bloodGroup || 'Unknown'}
               </Text>
             </View>
           </View>
 
           <View style={[styles.metaGrid, { borderTopColor: palette.border }]}>
             <Text style={[styles.metaItem, { color: palette.textSecondary }]}>
-              Age: {patientProfile.age} · {patientProfile.gender}
+              Age {patientProfile.age ?? 'unknown'} · {patientProfile.gender ?? 'Gender not recorded'}
             </Text>
             <Text style={[styles.metaItem, { color: palette.textSecondary }]}>
               Organ donor: {patientProfile.organDonor ? 'Yes' : 'No'}
@@ -199,6 +199,9 @@ export default function HealthCardScreen() {
         {/* Emergency Contacts */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Emergency contacts</Text>
+          {!patientProfile.emergencyContacts.length && (
+            <Text style={[styles.contactMeta, { color: palette.textMuted }]}>No contacts added</Text>
+          )}
           {patientProfile.emergencyContacts.map((contact) => (
             <View
               key={contact.id}

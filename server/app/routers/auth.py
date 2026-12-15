@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 from app.core.deps import AnyUser, DbSession
 from app.core.logging import get_logger
 from app.core.security import create_access_token, hash_password, verify_password
-from app.db.models import User
+from app.db.models import PatientProfile, User
 from app.middleware.rate_limit import limiter
 from app.schemas.auth import CurrentUser, LoginRequest, SignupRequest, TokenResponse
 
@@ -35,14 +35,18 @@ async def signup(request: Request, body: SignupRequest, db: DbSession) -> TokenR
     if existing:
         raise HTTPException(status_code=409, detail="Username is already registered. Please sign in or choose another.")
 
+    if body.role != "patient":
+        raise HTTPException(status_code=403, detail="Staff accounts require provisioning")
+
     user = User(
         username=username,
         password_hash=hash_password(body.password),
         role=body.role,
         display_name=display_name,
-        hospital_id=body.hospitalId if body.role == "hospital" else None,
+        hospital_id=None,
     )
     db.add(user)
+    db.add(PatientProfile(username=username, name=display_name))
     await db.flush()
 
     token, expires_in = create_access_token(user.username, user.role, user.display_name, user.hospital_id)

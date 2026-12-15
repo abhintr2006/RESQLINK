@@ -179,6 +179,10 @@ uvicorn app.main:app --reload --port 8000
 - **Interactive Swagger Docs**: `http://localhost:8000/docs`
 - **WebSocket Endpoint**: `ws://localhost:8000/api/ws`
 
+The web and mobile apps send the access token as the first WebSocket text frame. Wait for {"event":"ready"} before processing live events. The server closes unauthenticated or expired connections with code 4401.
+
+Public signup creates patient accounts. Patients can view and cancel their own alerts. Staff can still access earlier incidents that have no recorded owner. The server creates the alert_owners table at startup. The seeded staff accounts are for demos with synthetic data only.
+
 #### Frontend Setup
 In a new terminal from the project root:
 ```bash

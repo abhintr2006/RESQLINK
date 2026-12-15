@@ -2,7 +2,7 @@ import { createResqLinkApi, type BootstrapPayload, type AuthUser, type SignupPay
 
 export type { AuthUser, SignupPayload, BootstrapPayload };
 
-function getApiBaseUrl(): string {
+export function getApiBaseUrl(): string {
   const envUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
   if (envUrl) {
     const clean = envUrl.replace(/\/+$/, '');

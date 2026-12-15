@@ -92,21 +92,21 @@ export const DigitalHealthCard: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-4 relative z-10">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 shrink-0 rounded-xl bg-foreground flex flex-col items-center justify-center text-white font-semibold">
-                <span className="text-xl leading-none">{patientProfile.bloodGroup.split(' ')[0]}</span>
+                <span className="text-xl leading-none">{patientProfile.bloodGroup.split(' ')[0] || '—'}</span>
                 <span className="text-xs opacity-90">Blood</span>
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-semibold text-foreground">{patientProfile.name}</h2>
-                  <span className="px-2 py-1 rounded text-xs font-semibold bg-ready-soft border border-border text-ready flex items-center gap-1">
+                  {patientProfile.abhaId && <span className="px-2 py-1 rounded text-xs font-semibold bg-ready-soft border border-border text-ready flex items-center gap-1">
                     <FileCheck2 className="w-4 h-4 text-ready" /> ABHA linked
-                  </span>
+                  </span>}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  ABHA ID: <span className="font-semibold text-foreground">{patientProfile.abhaId}</span>
+                  ABHA ID: <span className="font-semibold text-foreground">{patientProfile.abhaId || 'Not linked'}</span>
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {patientProfile.age} Yrs &bull; {patientProfile.gender} &bull; Emergency Auto-Decryption on SOS
+                  Age {patientProfile.age ?? 'unknown'} &bull; {patientProfile.gender ?? 'Gender not recorded'}
                 </p>
               </div>
             </div>

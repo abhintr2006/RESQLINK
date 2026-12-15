@@ -15,12 +15,15 @@ logger = get_logger(__name__)
 
 def _encode_sms(alert_id: str, coord: dict[str, Any], category: str, name: str = "CITIZEN") -> str:
     """Produce the compact RESQ# SMS payload (≤160 chars for GSM/2G)."""
+    accuracy = "MANUAL" if coord.get("provider") == "MANUAL_PRESET" else (
+        f"{round(coord['accuracy'])}m" if coord["accuracy"] > 0 else "UNKNOWN"
+    )
     safe_name = (name or "CITIZEN")[:10]
     ts = datetime.now(timezone.utc).strftime("%H:%M:%S")
     return (
         f"RESQ#{alert_id}"
         f"#LOC:{coord['latitude']:.5f},{coord['longitude']:.5f}"
-        f"#ACC:{round(coord['accuracy'])}m"
+        f"#ACC:{accuracy}"
         f"#TYPE:{category}"
         f"#USR:{safe_name}"
         f"#TIME:{ts}"

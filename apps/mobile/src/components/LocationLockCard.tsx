@@ -21,17 +21,11 @@ export const LocationLockCard: React.FC<LocationLockCardProps> = ({
   isAcquiring,
   onRefresh,
 }) => {
-  const activeCoord = coordinate ?? {
-    latitude: preset.latitude,
-    longitude: preset.longitude,
-    accuracy: 25,
-    timestamp: Date.now(),
-    provider: 'MANUAL_PRESET' as const,
-  };
-
+  const activeCoord = coordinate ?? preset;
+  const manual = !coordinate || coordinate.provider === 'MANUAL_PRESET';
   const samples = lockState?.samples ?? [];
   const lastSample = samples[samples.length - 1];
-  const isLocked = Boolean(lockState?.isLocked);
+  const isLocked = Boolean(!manual && !isAcquiring && lockState?.isLocked);
 
   return (
     <View
@@ -72,15 +66,13 @@ export const LocationLockCard: React.FC<LocationLockCardProps> = ({
           >
             {isAcquiring
               ? 'Verifying GPS'
-              : isLocked
-                ? `Verified · ${lockState?.confidenceScore ?? 94}%`
-                : 'Awaiting 2nd fix'}
+              : manual ? 'Manual preset' : isLocked ? 'GPS verified' : 'Unverified'}
           </Text>
         </View>
       </View>
 
       <Text style={[styles.wardText, { color: palette.textSecondary }]} numberOfLines={1}>
-        {preset.name} · {preset.isPeripheral ? 'Outer ward' : 'Central ward'}
+        {manual ? preset.name : 'Device location'}
       </Text>
 
       <View style={[styles.telemetryRow, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}>
@@ -98,14 +90,14 @@ export const LocationLockCard: React.FC<LocationLockCardProps> = ({
           <Text style={[styles.monoValue, { color: palette.textPrimary }]}>
             {lastSample?.deltaFromPrevious !== undefined
               ? `${lastSample.deltaFromPrevious} m`
-              : `${Math.round(activeCoord.accuracy)} m`}
+              : !manual && coordinate.accuracy > 0 ? Math.round(coordinate.accuracy) + ' m' : 'Unknown'}
           </Text>
         </View>
       </View>
 
       <View style={styles.footerRow}>
         <Text style={[styles.samplesMeta, { color: palette.textMuted }]}>
-          {samples.length}/2 samples · Threshold ≤ 25 m
+          {manual ? 'No GPS fix' : samples.length + ' GPS readings'}
         </Text>
         <Pressable
           onPress={onRefresh}
@@ -139,12 +131,14 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACE[2],
   },
   titleRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: SPACE[2],
   },
@@ -154,6 +148,7 @@ const styles = StyleSheet.create({
   },
   statusBadge: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: SPACE[2],
     paddingHorizontal: SPACE[2],
@@ -177,6 +172,7 @@ const styles = StyleSheet.create({
   },
   telemetryRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderWidth: 1,
@@ -185,7 +181,7 @@ const styles = StyleSheet.create({
     gap: SPACE[3],
   },
   telemetryCol: {
-    flex: 1,
+    flexGrow: 1,
     gap: SPACE[1],
   },
   telemetryColRight: {
@@ -204,6 +200,7 @@ const styles = StyleSheet.create({
   },
   footerRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACE[2],
@@ -215,6 +212,7 @@ const styles = StyleSheet.create({
   },
   refreshBtn: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: SPACE[1],
     borderWidth: 1,

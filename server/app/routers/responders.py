@@ -21,7 +21,7 @@ async def list_responders(user: AnyUser, db: DbSession) -> list[dict[str, Any]]:
             "contactNumber": r.contact_number, "baseHospital": r.base_hospital,
             "currentLocation": {"latitude": r.current_lat, "longitude": r.current_lng},
             "isAvailable": r.is_available, "speedKmh": r.speed_kmh,
-            "etaMinutes": r.eta_minutes, "assignedIncidentId": r.assigned_incident_id,
+            "etaMinutes": r.eta_minutes, "assignedIncidentId": None if user.role == "patient" else r.assigned_incident_id,
         }
         for r in result.scalars()
     ]

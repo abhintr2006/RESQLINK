@@ -4,11 +4,10 @@ import {
   ALL_LANGUAGE_CODES,
   BENGALURU_HOSPITALS,
   BENGALURU_PRESET_LOCATIONS,
-  INITIAL_PATIENT_PROFILE,
   INITIAL_RESPONDERS,
 } from '@resqlink/shared';
 import { t as translateKey } from '@resqlink/shared/i18n/translations';
-import { ResqLinkWebSocket } from '@resqlink/shared/services/wsClient';
+import { ResqLinkWebSocket, updateAlertHistory } from '@resqlink/shared/services/wsClient';
 import type { AuthUser, SignupPayload } from '@resqlink/shared/services/apiClient';
 import type {
   EmergencyAlert,
@@ -24,7 +23,7 @@ import type {
 } from '@resqlink/shared/types';
 import { getMobileWsUrl, mobileApi } from '../services/api';
 import { secureAuthStorage } from '../services/secureAuthStorage';
-import { acquireDualSampleLocationLock } from '../services/nativeLocation';
+import { acquireDualSampleLocationLock, type NativeLocationAcquisitionResult } from '../services/nativeLocation';
 import { launchNativeSmsFallback, openNativeEmergencyDialer } from '../services/nativeSmsFallback';
 import { speakGuidance, stopSpeaking, triggerEmergencyHaptic, triggerSuccessHaptic } from '../services/nativeAudio';
 import { HIGH_CONTRAST_PALETTE, LIGHT_PALETTE, type ThemePalette } from '../theme/tokens';
@@ -69,32 +68,25 @@ interface ResqLinkMobileContextValue {
 
   isDispatching: boolean;
   lastDispatchNotice: string | null;
-  refreshLocationLock: () => Promise<LocationLockState | null>;
-  triggerSOS: (category: EmergencyCategory) => Promise<void>;
-  triggerSmsFallbackNow: (category: EmergencyCategory) => Promise<void>;
+  refreshLocationLock: () => Promise<NativeLocationAcquisitionResult | null>;
+  triggerSOS: (category: EmergencyCategory, fix: NativeLocationAcquisitionResult, smsOnly: boolean) => Promise<void>;
   cancelSOS: (alertId: string) => Promise<void>;
 }
 
 const ResqLinkMobileContext = createContext<ResqLinkMobileContextValue | undefined>(undefined);
 
-function buildAnnouncement(category: EmergencyCategory, locationName: string, language: LanguageCode): string {
-  const categoryName = category.replace(/_/g, ' ').toLowerCase();
-  if (language === 'kn') {
-    return `ರೆಸ್ಕ್‌ಲಿಂಕ್ ತುರ್ತು ರವಾನೆ ಎಚ್ಚರಿಕೆ. ${locationName} ನಲ್ಲಿ ತುರ್ತು ವೈದ್ಯಕೀಯ ನೆರವು ಕೋರಲಾಗಿದೆ. ಆಂಬ್ಯುಲೆನ್ಸ್ ರವಾನೆಯಾಗುತ್ತಿದೆ, ದಯವಿಟ್ಟು ಶಾಂತರಾಗಿರಿ.`;
-  }
-  if (language === 'hi') {
-    return `रेस्कलिंक आपातकालीन सूचना। ${locationName} में चिकित्सा सहायता भेजी जा रही है। कृपया शांत रहें।`;
-  }
-  return `RESQLINK emergency alert active for ${categoryName} near ${locationName}. Sending verified coordinates to dispatch now.`;
-}
+const emptyProfile: PatientMedicalProfile = {
+  name: '', abhaId: '', age: null, gender: null, bloodGroup: '',
+  allergies: [], chronicConditions: [], currentMedications: [], emergencyContacts: [], organDonor: false,
+};
 
 export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [wsConnected, setWsConnected] = useState(false);
 
-  const [activeAlert, setActiveAlert] = useState<EmergencyAlert | null>(null);
   const [alertHistory, setAlertHistory] = useState<EmergencyAlert[]>([]);
+  const activeAlert = alertHistory.find((item) => item.status !== 'CANCELLED' && item.status !== 'RESOLVED') ?? null;
   const [selectedPreset, setSelectedPreset] = useState<PresetLocation>(BENGALURU_PRESET_LOCATIONS[0]);
   const [currentLocation, setCurrentLocation] = useState<GeoCoordinate | null>(null);
   const [locationLockState, setLocationLockState] = useState<LocationLockState | null>(null);
@@ -110,11 +102,14 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
 
   const [hospitals, setHospitals] = useState<Hospital[]>(BENGALURU_HOSPITALS);
   const [responders, setResponders] = useState<Responder[]>(INITIAL_RESPONDERS);
-  const [patientProfile, setPatientProfile] = useState<PatientMedicalProfile>(INITIAL_PATIENT_PROFILE);
+  const [patientProfile, setPatientProfile] = useState<PatientMedicalProfile>(emptyProfile);
 
   const [isDispatching, setIsDispatching] = useState(false);
   const [lastDispatchNotice, setLastDispatchNotice] = useState<string | null>(null);
 
+  const session = useRef(0);
+  const locationRequest = useRef(0);
+  const historyRevision = useRef(0);
   const wsRef = useRef<ResqLinkWebSocket | null>(null);
   const networkTier = manualNetworkTier ?? detectedTier;
   const palette = assistiveHighContrast ? HIGH_CONTRAST_PALETTE : LIGHT_PALETTE;
@@ -129,32 +124,37 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
   );
 
   const hydrate = useCallback(async () => {
+    const currentSession = session.current;
+    const revision = historyRevision.current;
     try {
       const data = await mobileApi.bootstrap();
-      setActiveAlert(data.activeAlert);
-      setAlertHistory(data.alertHistory);
-      if (data.currentLocation) setCurrentLocation(data.currentLocation);
-      if (data.selectedPreset) setSelectedPreset(data.selectedPreset);
+      if (currentSession !== session.current) return;
+      if (revision === historyRevision.current) setAlertHistory(data.alertHistory);
       if (data.hospitals?.length) setHospitals(data.hospitals);
       if (data.responders?.length) setResponders(data.responders);
-      if (data.patientProfile) setPatientProfile(data.patientProfile);
+      setPatientProfile({
+        ...emptyProfile, ...data.patientProfile,
+        bloodGroup: data.patientProfile?.bloodGroup ?? '',
+      });
     } catch {
       // Keep local Bengaluru seed data when offline or before backend starts.
     }
   }, []);
 
-  const refreshLocationLock = useCallback(async (): Promise<LocationLockState | null> => {
+  const refreshLocationLock = useCallback(async () => {
+    const request = ++locationRequest.current;
     setIsAcquiringLocation(true);
     try {
       const result = await acquireDualSampleLocationLock(selectedPreset);
+      if (request !== locationRequest.current) return null;
       setCurrentLocation(result.coordinate);
       setLocationLockState(result.lockState);
       if (result.lockState.isLocked) {
         void triggerSuccessHaptic();
       }
-      return result.lockState;
+      return result;
     } finally {
-      setIsAcquiringLocation(false);
+      if (request === locationRequest.current) setIsAcquiringLocation(false);
     }
   }, [selectedPreset]);
 
@@ -216,33 +216,24 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
 
     const client = new ResqLinkWebSocket({
       wsUrl: getMobileWsUrl(),
-      onStatusChange: setWsConnected,
+      getToken: () => secureAuthStorage.getToken(),
+      onStatusChange: (connected) => {
+        setWsConnected(connected);
+        if (connected) void hydrate();
+      },
       onEvent: (frame) => {
-        if (frame.event === 'alert_created') {
-          const incoming = frame.data.alert;
-          setAlertHistory((prev) => [incoming, ...prev.filter((a) => a.id !== incoming.id)]);
-          setActiveAlert((prev) => (prev?.id === incoming.id ? incoming : prev));
-        } else if (frame.event === 'alert_status_updated') {
-          const { alertId, status } = frame.data;
-          setActiveAlert((prev) => {
-            if (!prev || prev.id !== alertId) return prev;
-            if (status === 'CANCELLED' || status === 'RESOLVED') return null;
-            return { ...prev, status };
-          });
-          setAlertHistory((prev) =>
-            prev.map((item) => (item.id === alertId ? { ...item, status } : item))
-          );
+        if (frame.event === 'hospital_updated') {
+          const updated = frame.data;
+          setHospitals((prev) => prev.map((h) => (h.id === updated.id ? updated : h)));
         } else if (frame.event === 'responder_updated') {
           const updated = frame.data.responder;
           setResponders((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-          setActiveAlert((prev) =>
-            prev?.assignedResponder?.id === updated.id
-              ? { ...prev, assignedResponder: updated }
-              : prev
-          );
-        } else if (frame.event === 'hospital_updated') {
-          const updated = frame.data.hospital;
-          setHospitals((prev) => prev.map((h) => (h.id === updated.id ? updated : h)));
+          setAlertHistory((prev) => prev.map((item) => item.assignedResponder?.id === updated.id
+            ? { ...item, assignedResponder: updated } : item));
+        } else {
+          historyRevision.current++;
+          setAlertHistory((prev) => updateAlertHistory(prev, frame));
+          setLastDispatchNotice(null);
         }
       },
     });
@@ -253,11 +244,12 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
       client.disconnect();
       wsRef.current = null;
     };
-  }, [authUser]);
+  }, [authUser, hydrate]);
 
   const login = useCallback(
     async (username: string, password: string) => {
       const response = await mobileApi.login(username, password);
+      session.current++;
       setAuthUser(response.user);
       await hydrate();
       void refreshLocationLock();
@@ -268,6 +260,7 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
   const signup = useCallback(
     async (payload: Omit<SignupPayload, 'role'>) => {
       const response = await mobileApi.signup({ ...payload, role: 'patient' });
+      session.current++;
       setAuthUser(response.user);
       await hydrate();
       void refreshLocationLock();
@@ -277,128 +270,103 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
 
   const logout = useCallback(async () => {
     stopSpeaking();
-    await mobileApi.logout();
-    setAuthUser(null);
-    setActiveAlert(null);
+    session.current++;
+    locationRequest.current++;
+    wsRef.current?.disconnect();
+    setAlertHistory([]);
+    setPatientProfile(emptyProfile);
+    setResponders(INITIAL_RESPONDERS);
+    setManualNetworkTier(null);
+    setCurrentLocation(null);
+    setLocationLockState(null);
+    setIsAcquiringLocation(false);
+    setIsDispatching(false);
+    setSelectedPreset(BENGALURU_PRESET_LOCATIONS[0]);
     setLastDispatchNotice(null);
+    try {
+      await mobileApi.logout();
+    } catch {
+      // The API client clears local credentials even if the network is unavailable.
+    } finally {
+      setAuthUser(null);
+    }
   }, []);
 
   const updatePatientProfile = useCallback(async (patch: Partial<PatientMedicalProfile>) => {
-    setPatientProfile((prev) => ({ ...prev, ...patch }));
+    const currentSession = session.current;
     const updated = await mobileApi.updatePatientProfile(patch);
-    setPatientProfile(updated);
+    if (currentSession === session.current) setPatientProfile(updated);
   }, []);
 
-  const triggerSmsFallbackNow = useCallback(
-    async (category: EmergencyCategory) => {
-      const coord = currentLocation ?? {
-        latitude: selectedPreset.latitude,
-        longitude: selectedPreset.longitude,
-        accuracy: 25,
-        timestamp: Date.now(),
-        provider: 'MANUAL_PRESET',
-      };
-      const sms = await launchNativeSmsFallback({
-        alertId: activeAlert?.shortCode || `M-${Date.now().toString().slice(-4)}`,
-        coordinate: coord,
-        category,
-        userName: patientProfile.name,
-      });
-      setLastDispatchNotice(
-        sms.launched
-          ? 'GSM SMS composer opened with compressed RESQ emergency payload.'
-          : `SMS unavailable on this device. Payload ready: ${sms.payload}`
-      );
-    },
-    [activeAlert?.shortCode, currentLocation, patientProfile.name, selectedPreset]
-  );
-
   const triggerSOS = useCallback(
-    async (category: EmergencyCategory) => {
-      if (isDispatching) return;
+    async (category: EmergencyCategory, fix: NativeLocationAcquisitionResult, smsOnly: boolean) => {
+      if (isDispatching || activeAlert) return;
+      const currentSession = session.current;
       setIsDispatching(true);
       setLastDispatchNotice(null);
+      const sendSms = async () => {
+        const sms = await launchNativeSmsFallback({
+          alertId: 'SMS-' + Date.now().toString().slice(-4),
+          coordinate: fix.coordinate,
+          category,
+          userName: patientProfile.name,
+        });
+        if (session.current !== currentSession) return;
+        setLastDispatchNotice({
+          sent: 'SMS sent. Dispatch is unconfirmed.',
+          cancelled: 'SMS cancelled. No message was sent.',
+          unknown: 'Check your messages to confirm whether the SMS was sent.',
+          unavailable: 'SMS unavailable. Use the call button to request help.',
+        }[sms.result]);
+      };
 
       try {
-        await triggerEmergencyHaptic();
-        if (voiceGuidanceEnabled) {
-          speakGuidance(buildAnnouncement(category, selectedPreset.name, language), language);
+        void triggerEmergencyHaptic();
+        if (smsOnly || !isOnline || networkTier === '2G_SMS_FALLBACK') {
+          await sendSms();
+          return;
         }
-
-        const lockResult = await acquireDualSampleLocationLock(selectedPreset);
-        setCurrentLocation(lockResult.coordinate);
-        setLocationLockState(lockResult.lockState);
-
-        // Open emergency dialer if supported on the device
-        void openNativeEmergencyDialer();
-
-        if (!isOnline || networkTier === '2G_SMS_FALLBACK') {
-          const sms = await launchNativeSmsFallback({
-            alertId: `SMS-${Date.now().toString().slice(-4)}`,
-            coordinate: lockResult.coordinate,
-            category,
-            userName: patientProfile.name,
-          });
-          setLastDispatchNotice(
-            sms.launched
-              ? 'Low-connectivity fallback: GSM SMS composer opened.'
-              : `Offline fallback payload generated: ${sms.payload}`
-          );
-        }
-
+        const { samples, isLocked } = fix.lockState;
+        let alert: EmergencyAlert;
         try {
-          const alert = await mobileApi.triggerSos({
-            category,
-            networkTier,
-            language,
-            selectedPreset,
-            currentLocation: lockResult.coordinate,
+          alert = await mobileApi.triggerSos({
+            category, networkTier, language, selectedPreset,
+            currentLocation: fix.coordinate,
+            previousLocation: isLocked ? samples[samples.length - 2]?.coordinate : undefined,
           });
-          setActiveAlert(alert);
-          setAlertHistory((prev) => [alert, ...prev.filter((item) => item.id !== alert.id)]);
-          setLastDispatchNotice(
-            alert.assignedResponder
-              ? `Unit ${alert.assignedResponder.vehicleNumber} assigned. ETA ${alert.estimatedArrivalMinutes} min.`
-              : 'SOS dispatched to 108 Command Center.'
-          );
-          void triggerSuccessHaptic();
         } catch {
-          if (isOnline && networkTier !== '2G_SMS_FALLBACK') {
-            const sms = await launchNativeSmsFallback({
-              alertId: `OFF-${Date.now().toString().slice(-4)}`,
-              coordinate: lockResult.coordinate,
-              category,
-              userName: patientProfile.name,
-            });
-            setLastDispatchNotice(
-              sms.launched
-                ? 'Backend unreachable; opened GSM SMS emergency fallback.'
-                : 'Backend unreachable. Use the Call 108 button directly.'
-            );
-          }
+          if (session.current === currentSession) await sendSms();
+          return;
         }
+        if (session.current !== currentSession) return;
+        historyRevision.current++;
+        setAlertHistory((prev) => updateAlertHistory(prev, { event: 'alert_created', data: alert }));
+        if (voiceGuidanceEnabled) speakGuidance(translateKey('sos.awaiting_dispatch', language), language);
+        void triggerSuccessHaptic();
+        void openNativeEmergencyDialer();
       } finally {
-        setIsDispatching(false);
+        if (session.current === currentSession) setIsDispatching(false);
       }
     },
-    [
-      isDispatching,
-      isOnline,
-      language,
-      networkTier,
-      patientProfile.name,
-      selectedPreset,
-      voiceGuidanceEnabled,
-    ]
+    [activeAlert, isDispatching, isOnline, language, networkTier, patientProfile.name, selectedPreset, voiceGuidanceEnabled]
   );
 
   const cancelSOS = useCallback(
     async (alertId: string) => {
       stopSpeaking();
-      await mobileApi.cancelSos(alertId);
-      setActiveAlert(null);
-      setLastDispatchNotice('SOS request cancelled.');
-      await hydrate();
+      const currentSession = session.current;
+      try {
+        await mobileApi.cancelSos(alertId);
+        if (session.current !== currentSession) return;
+        historyRevision.current++;
+        setAlertHistory((prev) => updateAlertHistory(prev, {
+          event: 'alert_status_updated', data: { alertId, status: 'CANCELLED' },
+        }));
+        setLastDispatchNotice('SOS request cancelled.');
+        await hydrate();
+      } catch {
+        if (session.current === currentSession) setLastDispatchNotice('Could not confirm cancellation. Please retry.');
+      }
     },
     [hydrate]
   );
@@ -439,7 +407,6 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
       lastDispatchNotice,
       refreshLocationLock,
       triggerSOS,
-      triggerSmsFallbackNow,
       cancelSOS,
     }),
     [
@@ -470,7 +437,6 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
       signup,
       t,
       triggerSOS,
-      triggerSmsFallbackNow,
       updatePatientProfile,
       voiceGuidanceEnabled,
       wsConnected,

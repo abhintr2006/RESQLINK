@@ -578,6 +578,16 @@ const gateway: TranslationDict = {
 // Emergency Categories (Citizen SOS)
 // ---------------------------------------------------------------------------
 const emergencyCategories: TranslationDict = {
+  'sos.awaiting_dispatch': {
+    en: 'SOS received. Waiting for the hospital to confirm dispatch.',
+    hi: 'आपका आपातकालीन अनुरोध प्राप्त हुआ है। अस्पताल की पुष्टि की प्रतीक्षा है।',
+    kn: 'ತುರ್ತು ವಿನಂತಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ. ಆಸ್ಪತ್ರೆಯ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ.',
+  },
+  'sos.trigger_button': {
+    en: 'Send emergency SOS',
+    hi: 'आपातकालीन SOS भेजें',
+    kn: 'ತುರ್ತು SOS ಕಳುಹಿಸಿ',
+  },
   'sos.cardiac': {
     en: 'Cardiac Arrest',
     hi: 'हार्ट अटैक',

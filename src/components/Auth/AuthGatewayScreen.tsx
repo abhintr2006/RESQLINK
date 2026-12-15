@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useResqLink } from '../../context/ResqLinkContext';
-import { UserRole } from '../../types';
 import {
   ArrowRight,
   Building2,
@@ -14,7 +13,6 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { BENGALURU_HOSPITALS } from '../../data/bengaluruData';
 import { SUPPORT_CONTACT } from '../../config/supportContact';
 import { COOKIE_INVENTORY, LEGAL_EFFECTIVE_DATE, PRIVACY_SECTIONS, TERMS_SECTIONS } from '../../config/legalContent';
 import { ResponseMap } from '../ResponseMap';
@@ -38,8 +36,6 @@ export const AuthGatewayScreen: React.FC<AuthGatewayScreenProps> = ({ onOpenDPDP
   // Signup form state
   const [signupDisplayName, setSignupDisplayName] = useState('');
   const [signupUsername, setSignupUsername] = useState('');
-  const [signupRole, setSignupRole] = useState<UserRole>('patient');
-  const [signupHospitalId, setSignupHospitalId] = useState('HOSP-01');
   const [signupPassword, setSignupPassword] = useState('');
   const [signupConfirmPassword, setSignupConfirmPassword] = useState('');
   const [showSignupPassword, setShowSignupPassword] = useState(false);
@@ -101,8 +97,7 @@ export const AuthGatewayScreen: React.FC<AuthGatewayScreenProps> = ({ onOpenDPDP
         username: cleanUsername,
         password: signupPassword,
         displayName: cleanDisplayName,
-        role: signupRole,
-        hospitalId: signupRole === 'hospital' ? signupHospitalId : null,
+        role: 'patient',
       });
     } catch (error) {
       setSignupError(error instanceof Error ? error.message : 'Registration failed');
@@ -285,52 +280,7 @@ export const AuthGatewayScreen: React.FC<AuthGatewayScreenProps> = ({ onOpenDPDP
                   <p className="mt-1 text-xs text-muted-foreground">At least 3 characters. Letters, numbers, dots, and hyphens.</p>
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                    Account Role
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { role: 'patient' as const, label: 'Citizen', desc: 'Emergency SOS' },
-                      { role: 'hospital' as const, label: 'Hospital', desc: 'ER & Beds' },
-                      { role: 'admin' as const, label: 'Dispatcher', desc: 'CAD Terminal' },
-                    ].map((item) => (
-                      <button
-                        key={item.role}
-                        type="button"
-                        onClick={() => setSignupRole(item.role)}
-                        className={`rounded-lg border p-2 text-start transition cursor-pointer ${
-                          signupRole === item.role
-                            ? 'border-orange-600 bg-orange-50/60 ring-1 ring-orange-600'
-                            : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
-                        }`}
-                      >
-                        <div className="text-xs font-medium text-slate-900">{item.label}</div>
-                        <div className="text-xs text-slate-500">{item.desc}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {signupRole === 'hospital' && (
-                  <div>
-                    <label htmlFor="signup-hospital" className="mb-1.5 block text-xs font-medium text-slate-700">
-                      Assigned Hospital Facility
-                    </label>
-                    <select
-                      id="signup-hospital"
-                      value={signupHospitalId}
-                      onChange={(event) => setSignupHospitalId(event.target.value)}
-                      className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100"
-                    >
-                      {BENGALURU_HOSPITALS.map((h) => (
-                        <option key={h.id} value={h.id}>
-                          {h.name} ({h.area})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
+                <p className="text-xs text-slate-600">This creates a patient account. Staff can sign in with an existing account.</p>
 
                 <div>
                   <label htmlFor="signup-password" className="mb-1.5 block text-xs font-medium text-slate-700">

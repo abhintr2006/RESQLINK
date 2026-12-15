@@ -32,7 +32,6 @@ import {
 export const CitizenSOSView: React.FC = () => {
   const {
     activeAlert,
-    currentLocation,
     selectedPreset,
     networkTier,
     language,
@@ -104,35 +103,18 @@ export const CitizenSOSView: React.FC = () => {
     setIsCallInProgress(true);
     setIsCallPromptOpen(false);
 
-    // 1. Play alert chime and announce via AI Voice Agent immediately
     audioService.playEmergencyAlertTone();
-
-    const categoryName = selectedCategory.replace(/_/g, ' ').toLowerCase();
-    const locationName = selectedPreset.name || 'Bengaluru';
-    const wardName = selectedPreset.ward ? `in ${selectedPreset.ward}` : '';
-
-    let aiAnnouncement = `Emergency dispatch alert from RESQLINK. A patient has reported a critical ${categoryName} emergency in ${locationName} ${wardName}. Emergency coordinates transmitted to hospital trauma center. Inbound ambulance unit is dispatched. Please stay calm, medical assistance is on the way.`;
-
-    if (language === 'kn') {
-      aiAnnouncement = `ರೆಸ್ಕ್‌ಲಿಂಕ್ ತುರ್ತು ರವಾನೆ ಎಚ್ಚರಿಕೆ. ${locationName} ನಲ್ಲಿ ರೋಗಿಗೆ ತುರ್ತು ವೈದ್ಯಕೀಯ ನೆರವು ಬೇಕಾಗಿದೆ. ಆಸ್ಪತ್ರೆಗೆ ಸ್ಥಳ ಮಾಹಿತಿ ಕಳುಹಿಸಲಾಗಿದೆ. ಆಂಬ್ಯುಲೆನ್ಸ್ ರವಾನೆಯಾಗುತ್ತಿದೆ, ದಯವಿಟ್ಟು ಶಾಂತರಾಗಿರಿ.`;
-    } else if (language === 'hi') {
-      aiAnnouncement = `रेस्कलिंक आपातकालीन प्रेषण सूचना। ${locationName} में मरीज को गंभीर आपातकालीन सहायता की आवश्यकता है। अस्पताल को स्थान भेज दिया गया है। एम्बुलेंस भेजी जा रही है, कृपया शांत रहें।`;
-    }
-
-    audioService.speak(aiAnnouncement, language);
-
-    // 2. Trigger dialer synchronously within the user click gesture before any async delays
     const dialer = openEmergencyDialer();
 
     try {
-      // Dispatch emergency alert, GPS verification, audit logging, and responder allocation
       await triggerSOS(selectedCategory);
+      audioService.speak(t('sos.awaiting_dispatch'), language);
       if (!dialer.ok) {
-        setCallStatus(`Alert dispatched. Dial directly using the button below.`);
+        setCallStatus(`SOS received. Dial directly using the button below.`);
       } else if (dialer.isLikelyMobile) {
-        setCallStatus(`Alert dispatched. Opening dialer for ${formatEmergencyContact(EMERGENCY_CONTACT_NUMBER)}.`);
+        setCallStatus(`SOS received. Opening dialer for ${formatEmergencyContact(EMERGENCY_CONTACT_NUMBER)}.`);
       } else {
-        setCallStatus(`Alert dispatched. If your calling app did not open automatically, click Call below.`);
+        setCallStatus(`SOS received. If your calling app did not open automatically, click Call below.`);
       }
     } catch {
       setCallStatus('The emergency request could not be created. Please call directly using the button below.');
@@ -158,11 +140,11 @@ export const CitizenSOSView: React.FC = () => {
                   {t('sos.gps_telemetry', 'Location')}
                 </span>
                 <span className="text-xs text-ready font-semibold px-2 py-1 rounded bg-ready-soft border border-border">
-                  {selectedPreset.isPeripheral ? t('sos.peripheral_ward', 'Outer ward') : t('sos.core_ward', 'Central ward')}
+                  {activeAlert ? 'SOS location' : selectedPreset.isPeripheral ? t('sos.peripheral_ward', 'Outer ward') : t('sos.core_ward', 'Central ward')}
                 </span>
               </div>
               <div className="text-sm font-semibold text-foreground">
-                {selectedPreset.name} <span className="text-muted-foreground text-xs font-normal">({selectedPreset.ward})</span>
+                {activeAlert ? activeAlert.equityMetadata.wardName : selectedPreset.name}
               </div>
             </div>
           </div>
@@ -253,6 +235,10 @@ export const CitizenSOSView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  if (activeAlert.status === 'AWAITING_DISPATCH') {
+                    audioService.speak(t('sos.awaiting_dispatch'), language);
+                    return;
+                  }
                   const categoryName = activeAlert.category.replace(/_/g, ' ').toLowerCase();
                   const loc = activeAlert.equityMetadata?.wardName || selectedPreset.name || 'Bengaluru';
                   const hosp = activeAlert.assignedHospital?.name || 'hospital trauma center';
@@ -295,7 +281,7 @@ export const CitizenSOSView: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <h2 id="emergency-call-title" className="font-semibold text-critical">Confirm call</h2>
                   <p className="mt-1 text-xs leading-relaxed text-critical">
-                    Emergency Contact: <strong>{formatEmergencyContact(EMERGENCY_CONTACT_NUMBER)}</strong>. Dispatch is simulated. Your device will open the phone app for this number.
+                    This will send the manual location <strong>{selectedPreset.name}</strong> and open the dialer for <strong>{formatEmergencyContact(EMERGENCY_CONTACT_NUMBER)}</strong>. Dispatch is simulated.
                   </p>
                 </div>
               </div>

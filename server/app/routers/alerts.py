@@ -10,12 +10,15 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from sqlalchemy import select
 
-from app.core.deps import AdminOrPatient, AdminUser, AnyUser, DbSession
+from app.core.deps import AdminOrHospital, AdminOrPatient, AdminUser, AnyUser, DbSession
 from app.core.logging import get_logger
 from app.db.models import Alert, AuditLog, Hospital, Responder
+from app.db.models.alert import AlertOwner
 from app.middleware.rate_limit import limiter
+from app.routers.patient import load_profile, profile_dict
 from app.routers.ws import manager as ws_manager
 from app.schemas.alert import SosRequest, StatusUpdate
+from app.schemas.auth import CurrentUser
 from app.services.dispatch import (
     HospitalSnapshot,
     ResponderSnapshot,
@@ -131,9 +134,16 @@ async def get_presets(user: AnyUser) -> list[dict]:
     return _PRESETS
 
 
+def visible_alerts(user: CurrentUser):
+    query = select(Alert).order_by(Alert.created_at.desc())
+    if user.role == "patient":
+        query = query.join(AlertOwner).where(AlertOwner.username == user.username)
+    return query
+
+
 @router.get("/alerts")
 async def list_alerts(user: AnyUser, db: DbSession) -> dict[str, Any]:
-    result = await db.execute(select(Alert).order_by(Alert.created_at.desc()))
+    result = await db.execute(visible_alerts(user))
     all_alerts = [_alert_to_dict(a) for a in result.scalars()]
     active = next((a for a in all_alerts if a["status"] not in ("RESOLVED", "CANCELLED")), None)
     return {"activeAlert": active, "alertHistory": all_alerts}
@@ -141,7 +151,7 @@ async def list_alerts(user: AnyUser, db: DbSession) -> dict[str, Any]:
 
 @router.get("/alerts/{alert_id}")
 async def get_alert(alert_id: str, user: AnyUser, db: DbSession) -> dict[str, Any]:
-    alert = await db.get(Alert, alert_id)
+    alert = await db.scalar(visible_alerts(user).where(Alert.id == alert_id))
     if not alert:
         raise HTTPException(status_code=404, detail="Alert not found")
     return _alert_to_dict(alert)
@@ -151,19 +161,21 @@ async def get_alert(alert_id: str, user: AnyUser, db: DbSession) -> dict[str, An
 @limiter.limit("5/minute")
 async def trigger_sos(request: Request, body: SosRequest, user: AdminOrPatient, db: DbSession, background_tasks: BackgroundTasks) -> dict[str, Any]:
     preset = body.selectedPreset.model_dump() if body.selectedPreset else _PRESETS[0]
-    alert_id = f"BLR-{random.randint(1000, 9999)}"
+    alert_id = f"BLR-{uuid.uuid4().hex[:16].upper()}"
     short_code = f"RQ-{uuid.uuid4().hex[:4].upper()}"
     triggered_at = _now_iso()
 
     supplied = body.currentLocation.model_dump() if body.currentLocation else None
     final_coord, lock_result = lock_location(
-        preset["latitude"], preset["longitude"], body.networkTier, supplied
+        preset["latitude"], preset["longitude"], supplied,
+        body.previousLocation.model_dump() if body.previousLocation else None,
     )
 
+    manual = final_coord["provider"] == "MANUAL_PRESET"
     triage = get_guidance(body.category)
     responders = await _load_responder_snapshots(db)
     hospitals = await _load_hospital_snapshots(db)
-    decision = run_dispatch(final_coord, body.category, preset.get("isPeripheral", False), responders, hospitals)
+    decision = run_dispatch(final_coord, body.category, manual and preset.get("isPeripheral", False), responders, hospitals)
 
     adapter = get_sms_adapter()
     sms_result = adapter.send(alert_id, final_coord, body.category, body.citizenName)
@@ -173,7 +185,7 @@ async def trigger_sos(request: Request, body: SosRequest, user: AdminOrPatient, 
         id=alert_id,
         short_code=short_code,
         category=body.category,
-        description=f"Immediate emergency assistance requested at {preset['name']}",
+        description=f"Manual location: {preset['name']}" if manual else "Emergency assistance at device coordinates",
         citizen_name=body.citizenName,
         citizen_phone=body.citizenPhone,
         location=final_coord,
@@ -189,22 +201,24 @@ async def trigger_sos(request: Request, body: SosRequest, user: AdminOrPatient, 
         ai_triage={**triage, "aiRationale": decision.ai_rationale, "urgencyLevel": decision.urgency_level, "triageScore": decision.triage_score},
         equity_metadata={
             "deviceTier": "FEATURE_2G" if body.networkTier == "2G_SMS_FALLBACK" else "SMARTPHONE",
-            "wardName": preset.get("ward", ""),
-            "isPeripheralWard": preset.get("isPeripheral", False),
+            "wardName": preset.get("ward", "") if manual else "Device location",
+            "isPeripheralWard": manual and preset.get("isPeripheral", False),
             "userDemographic": "GENERAL",
         },
     )
     db.add(alert)
+    await db.flush()
+    db.add(AlertOwner(alert_id=alert.id, username=user.username))
 
     # Responder is staged but NOT locked — they are committed only when hospital dispatches
-    await _write_audit(db, alert_id, "SOS_TRIGGERED", "CITIZEN", {"category": body.category, "networkTier": body.networkTier, "ward": preset.get("ward", ""), "language": body.language})
-    await _write_audit(db, alert_id, "LOCATION_LOCK_VERIFIED", "GEOLOCATION_ENGINE", {"confidenceScore": lock_result.confidence_score, "isLocked": lock_result.is_locked})
+    await _write_audit(db, alert_id, "SOS_TRIGGERED", "CITIZEN", {"category": body.category, "networkTier": body.networkTier, "ward": alert.equity_metadata["wardName"], "language": body.language})
+    await _write_audit(db, alert_id, "LOCATION_LOCK_VERIFIED" if lock_result.is_locked else "LOCATION_UNVERIFIED", "GEOLOCATION_ENGINE", {"confidenceScore": lock_result.confidence_score, "isLocked": lock_result.is_locked})
     await _write_audit(db, alert_id, "AI_TRIAGE_COMPUTED", "AI_DISPATCH_ENGINE", {"triageScore": decision.triage_score, "urgencyLevel": decision.urgency_level})
     await _write_audit(db, alert_id, "RESPONDER_STAGED", "AI_DISPATCH_ENGINE", {"responderId": decision.matched_responder["id"], "etaMinutes": decision.estimated_arrival_minutes, "note": "Awaiting hospital acceptance before dispatch is confirmed"})
 
     await db.flush()
     result_dict = _alert_to_dict(alert)
-    await ws_manager.broadcast("alert_created", result_dict)
+    await ws_manager.broadcast("alert_created", result_dict, owner=user.username)
     background_tasks.add_task(place_fixed_sos_call, alert_id, final_coord, body.category)
     logger.info("sos_triggered", alert_id=alert_id, category=body.category, sms_recipient=sms_result.recipient_number, sms_status=sms_result.status, voice_recipient="+917013753816")
     return {**result_dict, "delivery": {"smsRecipient": sms_result.recipient_number, "smsStatus": sms_result.status, "smsMessage": sms_payload, "voiceRecipient": "+917013753816", "voiceMessage": "The patient is having emergency. Please provide emergency assistance."}}
@@ -212,25 +226,26 @@ async def trigger_sos(request: Request, body: SosRequest, user: AdminOrPatient, 
 
 @router.post("/alerts/{alert_id}/cancel")
 async def cancel_sos(alert_id: str, user: AdminOrPatient, db: DbSession) -> dict[str, Any]:
-    alert = await db.get(Alert, alert_id)
+    alert = await db.scalar(visible_alerts(user).where(Alert.id == alert_id))
     if not alert:
         raise HTTPException(status_code=404, detail="Alert not found")
     alert.status = "CANCELLED"
     alert.status_timestamps = {**alert.status_timestamps, "cancelledAt": _now_iso()}
     if alert.assigned_responder:
         resp_row = await db.get(Responder, alert.assigned_responder.get("id", ""))
-        if resp_row:
+        if resp_row and resp_row.assigned_incident_id == alert_id:
             resp_row.is_available = True
             resp_row.assigned_incident_id = None
     await _write_audit(db, alert_id, "INCIDENT_RESOLVED", "CITIZEN", {"action": "CANCELLED_BY_USER"})
     await db.flush()
-    await ws_manager.broadcast("alert_status_updated", {"alertId": alert_id, "status": "CANCELLED"})
+    owner = await db.get(AlertOwner, alert_id)
+    await ws_manager.broadcast("alert_status_updated", {"alertId": alert_id, "status": "CANCELLED"}, owner=owner.username if owner else None)
     return {"ok": True, "alertId": alert_id}
 
 
 @router.patch("/alerts/{alert_id}/status")
-async def update_alert_status(alert_id: str, body: StatusUpdate, user: AnyUser, db: DbSession) -> dict[str, Any]:
-    alert = await db.get(Alert, alert_id)
+async def update_alert_status(alert_id: str, body: StatusUpdate, user: AdminOrHospital, db: DbSession) -> dict[str, Any]:
+    alert = await db.scalar(visible_alerts(user).where(Alert.id == alert_id))
     if not alert:
         raise HTTPException(status_code=404, detail="Alert not found")
     alert.status = body.status
@@ -239,7 +254,8 @@ async def update_alert_status(alert_id: str, body: StatusUpdate, user: AnyUser, 
     await _write_audit(db, alert_id, "STATUS_UPDATED", "DISPATCHER_CAD", {"newStatus": body.status})
     await db.flush()
     result_dict = _alert_to_dict(alert)
-    await ws_manager.broadcast("alert_status_updated", {"alertId": alert_id, "status": body.status})
+    owner = await db.get(AlertOwner, alert_id)
+    await ws_manager.broadcast("alert_status_updated", {"alertId": alert_id, "status": body.status}, owner=owner.username if owner else None)
     return result_dict
 
 
@@ -292,10 +308,9 @@ async def bootstrap(user: AnyUser, db: DbSession) -> dict[str, Any]:
         Hospital,
         HospitalAdmission,
         HospitalStatus,
-        PatientProfile,
     )
 
-    alerts_result = await db.execute(select(Alert).order_by(Alert.created_at.desc()))
+    alerts_result = await db.execute(visible_alerts(user))
     all_alerts = [_alert_to_dict(a) for a in alerts_result.scalars()]
     active = next((a for a in all_alerts if a["status"] not in ("RESOLVED", "CANCELLED")), None)
 
@@ -306,7 +321,7 @@ async def bootstrap(user: AnyUser, db: DbSession) -> dict[str, Any]:
          "baseHospital": r.base_hospital,
          "currentLocation": {"latitude": r.current_lat, "longitude": r.current_lng},
          "isAvailable": r.is_available, "speedKmh": r.speed_kmh, "etaMinutes": r.eta_minutes,
-         "assignedIncidentId": r.assigned_incident_id}
+         "assignedIncidentId": None if user.role == "patient" else r.assigned_incident_id}
         for r in resp_result.scalars()
     ]
 
@@ -328,35 +343,26 @@ async def bootstrap(user: AnyUser, db: DbSession) -> dict[str, Any]:
         for s in status_result.scalars()
     }
 
-    adm_result = await db.execute(select(HospitalAdmission).order_by(HospitalAdmission.created_at.desc()))
-    admissions = [
-        {"id": a.id, "alertId": a.alert_id, "patientName": a.patient_name, "category": a.category,
-         "urgencyLevel": a.urgency_level, "arrivedAt": a.arrived_at, "bedAssigned": a.bed_assigned,
-         "doctorInCharge": a.doctor_in_charge, "status": a.status}
-        for a in adm_result.scalars()
-    ]
+    medical_profile = profile_dict(await load_profile(user, db))
+    admissions = []
+    audit_logs = []
+    if user.role != "patient":
+        adm_result = await db.execute(select(HospitalAdmission).order_by(HospitalAdmission.created_at.desc()))
+        admissions = [
+            {"id": a.id, "alertId": a.alert_id, "patientName": a.patient_name, "category": a.category,
+             "urgencyLevel": a.urgency_level, "arrivedAt": a.arrived_at, "bedAssigned": a.bed_assigned,
+             "doctorInCharge": a.doctor_in_charge, "status": a.status}
+            for a in adm_result.scalars()
+        ]
 
-    prof_result = await db.execute(select(PatientProfile).where(PatientProfile.username == user.username))
-    profile = prof_result.scalar_one_or_none()
-    profile_dict = {}
-    if profile:
-        profile_dict = {
-            "abhaId": profile.abha_id, "name": profile.name, "age": profile.age,
-            "gender": profile.gender, "bloodGroup": profile.blood_group,
-            "allergies": profile.allergies, "chronicConditions": profile.chronic_conditions,
-            "currentMedications": profile.current_medications,
-            "emergencyContacts": profile.emergency_contacts,
-            "organDonor": profile.organ_donor, "preferredHospital": profile.preferred_hospital,
-        }
-
-    audit_result = await db.execute(select(AuditLog).order_by(AuditLog.created_at.desc()).limit(100))
-    audit_logs = [
-        {"id": e.id, "timestamp": e.created_at.isoformat().replace("+00:00", "Z"),
-         "alertId": e.alert_id, "event": e.event, "actor": e.actor, "details": e.details,
-         "dataMinimizationVerified": e.data_minimization_verified,
-         "cryptographicHash": e.cryptographic_hash}
-        for e in audit_result.scalars()
-    ]
+        audit_result = await db.execute(select(AuditLog).order_by(AuditLog.created_at.desc()).limit(100))
+        audit_logs = [
+            {"id": e.id, "timestamp": e.created_at.isoformat().replace("+00:00", "Z"),
+             "alertId": e.alert_id, "event": e.event, "actor": e.actor, "details": e.details,
+             "dataMinimizationVerified": e.data_minimization_verified,
+             "cryptographicHash": e.cryptographic_hash}
+            for e in audit_result.scalars()
+        ]
 
     return {
         "activeAlert": active,
@@ -378,7 +384,7 @@ async def bootstrap(user: AnyUser, db: DbSession) -> dict[str, Any]:
         "isSimulating": False,
         "hospitalStatuses": statuses,
         "hospitalAdmissions": admissions,
-        "patientProfile": profile_dict,
+        "patientProfile": medical_profile,
         "userRole": user.role,
         "adminViewTab": "admin" if user.role == "admin" else user.role,
         "selectedHospitalId": user.hospitalId or "HOSP-01",

@@ -40,22 +40,17 @@ export class LocationLockService {
   } {
     const sampleIndex = existingSamples.length + 1;
     let delta = 0;
-    let passed = false;
-
-    if (existingSamples.length === 0) {
-      // First sample
-      passed = newCoord.accuracy <= 40; // Initial sanity check
-      delta = 0;
-    } else {
-      const prev = existingSamples[existingSamples.length - 1].coordinate;
+    const usable = (coord: GeoCoordinate) =>
+      coord.provider === 'GPS_HARDWARE' && coord.accuracy > 0 && coord.accuracy <= 40;
+    let passed = usable(newCoord);
+    const prev = existingSamples[existingSamples.length - 1]?.coordinate;
+    if (prev) {
       delta = calculateHaversineDistanceMeters(
-        prev.latitude,
-        prev.longitude,
-        newCoord.latitude,
-        newCoord.longitude
+        prev.latitude, prev.longitude, newCoord.latitude, newCoord.longitude
       );
-      // Consistent if delta is within threshold and accuracy is reasonable
-      passed = delta <= this.CONSISTENCY_THRESHOLD_METERS;
+      const elapsed = newCoord.timestamp - prev.timestamp;
+      passed = passed && usable(prev) && elapsed > 0 && elapsed <= 15000 &&
+        delta <= this.CONSISTENCY_THRESHOLD_METERS;
     }
 
     const currentSample: LocationLockSample = {
@@ -68,21 +63,10 @@ export class LocationLockService {
 
     const updatedSamples = [...existingSamples, currentSample];
 
-    // Need at least 2 consecutive passing samples to achieve Location Lock
-    const isLocked =
-      updatedSamples.length >= 2 &&
-      updatedSamples[updatedSamples.length - 1].passedConsistency &&
-      (updatedSamples.length === 2 || updatedSamples[updatedSamples.length - 2].passedConsistency);
-
-    // Calculate confidence score (0 - 100%)
-    let confidence = 50;
-    if (isLocked) {
-      const bestAccuracy = Math.min(...updatedSamples.map(s => s.coordinate.accuracy));
-      // Lower accuracy meter value means higher precision
-      confidence = Math.min(99, Math.max(85, Math.round(100 - bestAccuracy * 0.8)));
-    } else if (updatedSamples.length === 1) {
-      confidence = 65;
-    }
+    const isLocked = Boolean(prev && passed);
+    const confidence = isLocked
+      ? Math.min(99, Math.max(85, Math.round(100 - newCoord.accuracy * 0.8)))
+      : 0;
 
     const finalCoord = isLocked ? currentSample.coordinate : null;
 

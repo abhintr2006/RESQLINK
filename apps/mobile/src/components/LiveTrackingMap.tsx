@@ -17,7 +17,8 @@ export const LiveTrackingCard: React.FC<LiveTrackingCardProps> = ({
   palette,
   onCancel,
 }) => {
-  const responder = alert.assignedResponder;
+  const waiting = alert.status === 'AWAITING_DISPATCH';
+  const responder = waiting ? undefined : alert.assignedResponder;
   const hospital = alert.assignedHospital;
 
   const polylineCoords = [
@@ -38,22 +39,22 @@ export const LiveTrackingCard: React.FC<LiveTrackingCardProps> = ({
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
           <ShieldAlert size={18} strokeWidth={1.75} color={palette.accent} />
-          <View>
+          <View style={styles.infoBody}>
             <Text style={[styles.title, { color: palette.textPrimary }]}>
-              Active dispatch · #{alert.shortCode}
+              SOS · #{alert.shortCode}
             </Text>
             <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-              Status: {alert.status.replace(/_/g, ' ')}
+              {waiting ? 'Awaiting hospital confirmation' : alert.status.replace(/_/g, ' ')}
             </Text>
           </View>
         </View>
 
-        <View style={[styles.etaBox, { backgroundColor: palette.accentSoft, borderColor: palette.border }]}>
+        {!waiting && <View style={[styles.etaBox, { backgroundColor: palette.accentSoft, borderColor: palette.border }]}>
           <Text style={[styles.etaLabel, { color: palette.accent }]}>ETA</Text>
           <Text style={[styles.etaValue, { color: palette.accent }]}>
             {alert.estimatedArrivalMinutes} min
           </Text>
-        </View>
+        </View>}
       </View>
 
       {Platform.OS !== 'web' ? (
@@ -180,6 +181,7 @@ const styles = StyleSheet.create({
     gap: SPACE[3],
   },
   titleRow: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACE[2],

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -27,6 +27,7 @@ import { BENGALURU_PRESET_LOCATIONS } from '@resqlink/shared/data/bengaluruData'
 import { formatEmergencyContact } from '@resqlink/shared/config/emergencyContact';
 import type { EmergencyCategory } from '@resqlink/shared/types';
 import { useResqLinkMobile } from '../../src/context/ResqLinkMobileContext';
+import type { NativeLocationAcquisitionResult } from '../../src/services/nativeLocation';
 import { LocationLockCard } from '../../src/components/LocationLockCard';
 import { LiveTrackingCard } from '../../src/components/LiveTrackingMap';
 import { getEmergencyNumber, openNativeEmergencyDialer } from '../../src/services/nativeSmsFallback';
@@ -63,12 +64,41 @@ export default function CitizenSosScreen() {
     lastDispatchNotice,
     refreshLocationLock,
     triggerSOS,
-    triggerSmsFallbackNow,
+    isOnline,
     cancelSOS,
   } = useResqLinkMobile();
 
-  const [selectedCategory, setSelectedCategory] = useState<EmergencyCategory>('CARDIAC');
-  const [confirmVisible, setConfirmVisible] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<EmergencyCategory>('GENERAL_MEDICAL');
+  const [action, setAction] = useState<'sos' | 'sms' | null>(null);
+  const [fix, setFix] = useState<NativeLocationAcquisitionResult | null>(null);
+  const pending = useRef(false);
+  const smsOnly = action === 'sms' || !isOnline || networkTier === '2G_SMS_FALLBACK';
+  const category = CATEGORIES.find((item) => item.id === selectedCategory)!;
+
+  const prepare = async (next: 'sos' | 'sms') => {
+    if (isDispatching) return;
+    pending.current = true;
+    setAction(next);
+    setFix(null);
+    const result = await refreshLocationLock();
+    if (pending.current && result) setFix(result);
+  };
+
+  const dismiss = () => {
+    pending.current = false;
+    setAction(null);
+    setFix(null);
+  };
+
+  const confirm = () => {
+    if (!fix || !pending.current) return;
+    if (fix.coordinate.provider !== 'MANUAL_PRESET' && Date.now() - fix.coordinate.timestamp > 30000) {
+      void prepare(action ?? 'sos');
+      return;
+    }
+    dismiss();
+    void triggerSOS(selectedCategory, fix, smsOnly);
+  };
 
   const emergencyPhone = formatEmergencyContact(getEmergencyNumber());
 
@@ -78,7 +108,7 @@ export default function CitizenSosScreen() {
         <View style={styles.netRow}>
           <Wifi size={14} strokeWidth={1.75} color={palette.ready} />
           <Text style={[styles.netText, { color: palette.ready }]}>
-            {t('sos.broadband_5g', '5G broadband')}
+            Data available
           </Text>
         </View>
       );
@@ -87,14 +117,14 @@ export default function CitizenSosScreen() {
       return (
         <View style={styles.netRow}>
           <Signal size={14} strokeWidth={1.75} color={palette.amber} />
-          <Text style={[styles.netText, { color: palette.amber }]}>3G spotty</Text>
+          <Text style={[styles.netText, { color: palette.amber }]}>Slow data</Text>
         </View>
       );
     }
     return (
       <View style={styles.netRow}>
         <WifiOff size={14} strokeWidth={1.75} color={palette.accent} />
-        <Text style={[styles.netText, { color: palette.accent }]}>2G SMS fallback</Text>
+        <Text style={[styles.netText, { color: palette.accent }]}>SMS fallback</Text>
       </View>
     );
   };
@@ -106,7 +136,7 @@ export default function CitizenSosScreen() {
         <View style={styles.topBar}>
           <View>
             <Text style={[styles.brandTitle, { color: palette.textPrimary }]}>RESQLINK</Text>
-            <Text style={[styles.brandSub, { color: palette.textMuted }]}>Citizen Lifeline · 108 CAD</Text>
+            <Text style={[styles.brandSub, { color: palette.textMuted }]}>Emergency demo</Text>
           </View>
 
           <View style={styles.topStatusGroup}>
@@ -119,51 +149,56 @@ export default function CitizenSosScreen() {
                 ]}
               />
               <Text style={[styles.wsText, { color: palette.textSecondary }]}>
-                {wsConnected ? 'Live' : 'Offline'}
+                {wsConnected ? 'Live' : 'Updates paused'}
               </Text>
             </View>
           </View>
         </View>
 
-        {/* Dual-sample GPS lock telemetry */}
-        <LocationLockCard
-          palette={palette}
-          coordinate={currentLocation}
-          lockState={locationLockState}
-          preset={selectedPreset}
-          isAcquiring={isAcquiringLocation}
-          onRefresh={() => void refreshLocationLock()}
-        />
+        {!activeAlert && (
+          <>
+            <LocationLockCard
+              palette={palette}
+              coordinate={currentLocation?.provider === 'MANUAL_PRESET' ? null : currentLocation}
+              lockState={locationLockState}
+              preset={selectedPreset}
+              isAcquiring={isAcquiringLocation}
+              onRefresh={() => void refreshLocationLock()}
+            />
 
-        {/* Quick ward preset strip for demo/testing fallback */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.presetRow}>
-          {BENGALURU_PRESET_LOCATIONS.map((preset) => {
-            const active = preset.name === selectedPreset.name;
-            return (
-              <Pressable
-                key={preset.name}
-                onPress={() => setSelectedPreset(preset)}
-                style={[
-                  styles.presetChip,
-                  {
-                    backgroundColor: active ? palette.inkDark : palette.surface,
-                    borderColor: palette.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.presetText,
-                    { color: active ? palette.surface : palette.textSecondary },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {preset.name.split(',')[0]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+            <Text style={[styles.presetLabel, { color: palette.textSecondary }]}>If GPS is unavailable, use</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.presetRow}>
+              {BENGALURU_PRESET_LOCATIONS.map((preset) => {
+                const active = preset.name === selectedPreset.name;
+                return (
+                  <Pressable
+                    key={preset.name}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
+                    onPress={() => setSelectedPreset(preset)}
+                    style={[
+                      styles.presetChip,
+                      {
+                        backgroundColor: active ? palette.inkDark : palette.surface,
+                        borderColor: palette.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.presetText,
+                        { color: active ? palette.surface : palette.textSecondary },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {preset.name.split(',')[0]}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </>
+        )}
 
         {lastDispatchNotice && (
           <View style={[styles.noticeCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
@@ -190,6 +225,8 @@ export default function CitizenSosScreen() {
                 return (
                   <Pressable
                     key={id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
                     onPress={() => setSelectedCategory(id)}
                     style={[
                       styles.categoryCard,
@@ -228,46 +265,27 @@ export default function CitizenSosScreen() {
               })}
             </View>
 
-            <Pressable
-              onPress={() => setConfirmVisible(true)}
-              disabled={isDispatching}
-              style={({ pressed }) => [
-                styles.sosButton,
-                { backgroundColor: palette.accent, opacity: pressed || isDispatching ? 0.88 : 1 },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Trigger emergency SOS"
-            >
-              {isDispatching ? (
-                <ActivityIndicator color={palette.accentText} />
-              ) : (
-                <>
-                  <AlertOctagon size={22} strokeWidth={1.75} color={palette.accentText} />
-                  <Text style={[styles.sosButtonText, { color: palette.accentText }]}>
-                    {t('sos.trigger_button', 'Send emergency SOS')}
-                  </Text>
-                </>
-              )}
-            </Pressable>
-
             <View style={styles.secondaryActions}>
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={'Call ' + emergencyPhone}
                 onPress={() => void openNativeEmergencyDialer()}
                 style={[styles.actionBtn, { borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
               >
                 <Phone size={15} strokeWidth={1.75} color={palette.textPrimary} />
                 <Text style={[styles.actionBtnText, { color: palette.textPrimary }]}>
-                  Call {emergencyPhone}
+                  Call
                 </Text>
               </Pressable>
 
               <Pressable
-                onPress={() => void triggerSmsFallbackNow(selectedCategory)}
+                onPress={() => void prepare('sms')}
+                disabled={isDispatching}
                 style={[styles.actionBtn, { borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
               >
                 <MessageSquareWarning size={15} strokeWidth={1.75} color={palette.textPrimary} />
                 <Text style={[styles.actionBtnText, { color: palette.textPrimary }]}>
-                  2G SMS fallback
+                  SMS fallback
                 </Text>
               </Pressable>
             </View>
@@ -275,43 +293,77 @@ export default function CitizenSosScreen() {
         )}
       </ScrollView>
 
-      {/* Confirm Emergency Modal */}
+      {!activeAlert && (
+        <View style={[styles.actionBar, { backgroundColor: palette.bg, borderColor: palette.border }]}>
+          <Pressable
+            onPress={() => void prepare('sos')}
+            disabled={isDispatching}
+            style={({ pressed }) => [
+              styles.sosButton,
+              { backgroundColor: palette.accent, opacity: pressed || isDispatching ? 0.88 : 1 },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={t('sos.trigger_button', 'Send emergency SOS')}
+          >
+            {isDispatching ? (
+              <ActivityIndicator color={palette.accentText} />
+            ) : (
+              <>
+                <AlertOctagon size={22} strokeWidth={1.75} color={palette.accentText} />
+                <Text style={[styles.sosButtonText, { color: palette.accentText }]}>
+                  {t('sos.trigger_button', 'Send emergency SOS')}
+                </Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+      )}
+
       <Modal
-        visible={confirmVisible}
+        visible={action !== null && !activeAlert}
         transparent
         animationType="fade"
-        onRequestClose={() => setConfirmVisible(false)}
+        onRequestClose={dismiss}
       >
         <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <ScrollView
+            style={[styles.modalCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            contentContainerStyle={styles.modalContent}
+          >
             <Text style={[styles.modalTitle, { color: palette.textPrimary }]}>
-              Confirm emergency dispatch
+              {t(category.key, category.fallback)}
+            </Text>
+            <Text accessibilityLiveRegion="polite" style={[styles.modalBody, { color: palette.textPrimary }]}>
+              {!fix ? 'Checking your location…' : fix.coordinate.provider === 'MANUAL_PRESET'
+                ? 'GPS unavailable. Only continue if you are at ' + selectedPreset.name + '.'
+                : (fix.lockState.isLocked ? 'Two GPS readings agree' : 'Unverified device location') +
+                  ' · ' + fix.coordinate.latitude.toFixed(5) + ', ' + fix.coordinate.longitude.toFixed(5)}
             </Text>
             <Text style={[styles.modalBody, { color: palette.textSecondary }]}>
-              RESQLINK will verify your 2-sample GPS lock, transmit your {selectedCategory.replace(/_/g, ' ').toLowerCase()} alert to 108 CAD, and open your emergency dialer ({emergencyPhone}).
+              {smsOnly
+                ? 'Your messaging app will open. Tap Send there to request help.'
+                : 'Send your location to RESQLINK and open the dialer for ' + emergencyPhone + '. If the request fails, your messaging app will open.'}
             </Text>
 
             <View style={styles.modalActions}>
               <Pressable
-                onPress={() => setConfirmVisible(false)}
+                onPress={dismiss}
                 style={[styles.modalCancelBtn, { borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
               >
                 <Text style={[styles.modalCancelText, { color: palette.textSecondary }]}>Cancel</Text>
               </Pressable>
 
               <Pressable
-                onPress={() => {
-                  setConfirmVisible(false);
-                  void triggerSOS(selectedCategory);
-                }}
-                style={[styles.modalConfirmBtn, { backgroundColor: palette.accent }]}
+                onPress={confirm}
+                disabled={!fix}
+                style={[styles.modalConfirmBtn, { backgroundColor: palette.accent, opacity: fix ? 1 : 0.55 }]}
               >
                 <Text style={[styles.modalConfirmText, { color: palette.accentText }]}>
-                  Dispatch SOS now
+                  {smsOnly ? 'Open SMS' : fix?.coordinate.provider === 'MANUAL_PRESET' ? 'Send with preset' : 'Send SOS'}
                 </Text>
               </Pressable>
             </View>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
     </SafeAreaView>
@@ -325,7 +377,14 @@ const styles = StyleSheet.create({
     gap: SPACE[4],
     paddingBottom: SPACE[8],
   },
+  actionBar: {
+    paddingHorizontal: SPACE[4],
+    paddingVertical: SPACE[3],
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  presetLabel: { fontSize: 13, fontWeight: '500', marginBottom: -SPACE[2] },
   topBar: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -340,6 +399,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   topStatusGroup: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACE[2],
@@ -375,6 +435,8 @@ const styles = StyleSheet.create({
     gap: SPACE[2],
   },
   presetChip: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
     borderRadius: RADIUS.control,
     paddingHorizontal: SPACE[3],
@@ -409,7 +471,8 @@ const styles = StyleSheet.create({
     gap: SPACE[2],
   },
   categoryCard: {
-    width: '48.5%',
+    width: '48%',
+    flexGrow: 1,
     borderWidth: 1,
     borderRadius: RADIUS.card,
     padding: SPACE[3],
@@ -437,6 +500,8 @@ const styles = StyleSheet.create({
     paddingVertical: SPACE[5],
   },
   sosButtonText: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: 17,
     fontWeight: '600',
   },
@@ -455,6 +520,8 @@ const styles = StyleSheet.create({
     paddingVertical: SPACE[3],
   },
   actionBtnText: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: 13,
     fontWeight: '500',
   },
@@ -469,6 +536,10 @@ const styles = StyleSheet.create({
     width: '100%',
     borderWidth: 1,
     borderRadius: RADIUS.panel,
+    flexGrow: 0,
+    maxHeight: '95%',
+  },
+  modalContent: {
     padding: SPACE[5],
     gap: SPACE[4],
   },
@@ -482,9 +553,11 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: SPACE[3],
   },
   modalCancelBtn: {
+    minWidth: 88,
     flex: 1,
     borderWidth: 1,
     borderRadius: RADIUS.control,
@@ -496,6 +569,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   modalConfirmBtn: {
+    minWidth: 132,
     flex: 1,
     borderRadius: RADIUS.control,
     paddingVertical: SPACE[3],

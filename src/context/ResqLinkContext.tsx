@@ -33,7 +33,8 @@ import { AuditLogger } from '../services/auditLogger';
 import { audioService } from '../services/audioService';
 import { secureRandomInt, secureRandomFloat } from '../utils/secureRandom';
 
-import { api, authStorage, AuthUser, SignupPayload } from '../services/api';
+import { buildWsUrlFromApiBase, ResqLinkWebSocket, updateAlertHistory } from '@resqlink/shared/services/wsClient';
+import { api, authStorage, AuthUser, getApiBaseUrl, SignupPayload } from '../services/api';
 import { ALL_LANGUAGE_CODES, LANGUAGE_MAP } from '../i18n/languages';
 
 interface ResqLinkContextType {
@@ -205,7 +206,9 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const refreshAuditLogs = useCallback(async (alertId?: string) => {
     try {
-      setAuditLogs(await api.auditLogs(alertId));
+      const token = authStorage.getToken();
+      const logs = await api.auditLogs(alertId);
+      if (authStorage.getToken() === token) setAuditLogs(logs);
     } catch (error) {
       console.error('Unable to refresh RESQLINK audit logs', error);
     }
@@ -213,7 +216,10 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const hydrate = useCallback(async () => {
     try {
+      const token = authStorage.getToken();
+      if (!token) return;
       const data = await api.bootstrap();
+      if (authStorage.getToken() !== token) return;
       setActiveAlert(data.activeAlert);
       setAlertHistory(data.alertHistory);
       setCurrentLocation(data.currentLocation);
@@ -225,7 +231,7 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setHospitalStatuses(data.hospitalStatuses);
       setHospitalAdmissions(data.hospitalAdmissions);
       setPatientProfile(data.patientProfile);
-      setUserRole(data.userRole);
+      setUserRoleState(data.userRole);
       setAdminViewTab(data.adminViewTab);
       setSelectedHospitalId(data.selectedHospitalId);
     } catch (error) {
@@ -263,10 +269,50 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [currentLocation, selectedPreset]);
 
+  useEffect(() => {
+    if (isGatewayActive || !authStorage.hasToken()) return;
+    const client = new ResqLinkWebSocket({
+      wsUrl: buildWsUrlFromApiBase(getApiBaseUrl()),
+      getToken: authStorage.getToken,
+      onStatusChange: (connected) => {
+        if (connected) void hydrate();
+      },
+      onEvent: (frame) => {
+        if (frame.event === 'hospital_updated') {
+          setHospitals((prev) => prev.map((h) => h.id === frame.data.id ? frame.data : h));
+          return;
+        }
+        setAlertHistory((prev) => updateAlertHistory(prev, frame));
+        setActiveAlert((prev) => {
+          if (frame.event === 'alert_created') return frame.data;
+          if (!prev) return null;
+          const [updated] = updateAlertHistory([prev], frame);
+          return updated.status === 'CANCELLED' || updated.status === 'RESOLVED' ? null : updated;
+        });
+      },
+    });
+    client.connect();
+    return () => client.disconnect();
+  }, [authUser?.username, hydrate, isGatewayActive]);
+
+  const clearPatientData = () => {
+    setActiveAlert(null);
+    setAlertHistory([]);
+    setCurrentLocation(null);
+    setSelectedPreset(BENGALURU_PRESET_LOCATIONS[0]);
+    setAuditLogs([]);
+    setHospitalAdmissions([]);
+    setPatientProfile({
+      name: '', abhaId: '', age: null, gender: null, bloodGroup: '',
+      allergies: [], chronicConditions: [], currentMedications: [], emergencyContacts: [], organDonor: false,
+    });
+  };
+
   const login = async (username: string, password: string) => {
     const response = await api.login(username, password);
+    clearPatientData();
     setAuthUser(response.user);
-    setUserRole(response.user.role);
+    setUserRoleState(response.user.role);
     setAdminViewTab(response.user.role === 'admin' ? 'admin' : response.user.role);
     setSelectedHospitalId(response.user.hospitalId || 'HOSP-01');
     setIsGatewayActive(false);
@@ -275,8 +321,9 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const signup = async (payload: SignupPayload) => {
     const response = await api.signup(payload);
+    clearPatientData();
     setAuthUser(response.user);
-    setUserRole(response.user.role);
+    setUserRoleState(response.user.role);
     setAdminViewTab(response.user.role === 'admin' ? 'admin' : response.user.role);
     setSelectedHospitalId(response.user.hospitalId || 'HOSP-01');
     setIsGatewayActive(false);
@@ -289,7 +336,7 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch {
       authStorage.clear();
     }
-    // Switch to default admin session and return to gateway
+    clearPatientData();
     setAuthUser(DEFAULT_AUTH_USERS.admin);
     setUserRoleState('admin');
     setAdminViewTab('admin');
@@ -304,7 +351,10 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         networkTier,
         language,
         selectedPreset,
-        currentLocation,
+        currentLocation: {
+          latitude: selectedPreset.latitude, longitude: selectedPreset.longitude,
+          accuracy: -1, timestamp: Date.now(), provider: 'MANUAL_PRESET',
+        },
       });
       setActiveAlert(alert);
       setAlertHistory((previous) => [alert, ...previous.filter((item) => item.id !== alert.id)]);
@@ -405,7 +455,7 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
     refreshAuditLogs();
     void api.simulateExternalIncident().then(async (alert) => {
-      setAlertHistory((previous) => [alert, ...previous]);
+      setAlertHistory((previous) => updateAlertHistory(previous, { event: 'alert_created', data: alert }));
       await refreshAuditLogs(alert.id);
     }).catch((error) => console.error('Unable to simulate external incident', error));
   };
@@ -462,7 +512,10 @@ export const ResqLinkProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const updatePatientProfile = (updates: Partial<PatientMedicalProfile>) => {
-    void api.updatePatientProfile(updates).then(setPatientProfile).catch((error) => console.error('Unable to update patient profile', error));
+    const token = authStorage.getToken();
+    void api.updatePatientProfile(updates).then((profile) => {
+      if (authStorage.getToken() === token) setPatientProfile(profile);
+    }).catch((error) => console.error('Unable to update patient profile', error));
   };
 
   const resetAllData = () => {

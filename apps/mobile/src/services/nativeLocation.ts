@@ -30,54 +30,31 @@ export async function acquireDualSampleLocationLock(
     permissionGranted = false;
   }
 
-  if (!permissionGranted) {
-    const fallbackCoord: GeoCoordinate = {
-      latitude: presetFallback.latitude,
-      longitude: presetFallback.longitude,
-      accuracy: 25,
-      timestamp: Date.now(),
-      provider: 'MANUAL_PRESET',
-    };
-    const sample1 = LocationLockService.processSample([], fallbackCoord);
-    const sample2 = LocationLockService.processSample(sample1.samples, {
-      ...fallbackCoord,
-      timestamp: Date.now() + 250,
-    });
-    return {
-      permissionGranted: false,
-      coordinate: fallbackCoord,
-      lockState: {
-        isLocked: sample2.isLocked,
-        samples: sample2.samples,
-        finalCoordinate: sample2.finalCoordinate ?? fallbackCoord,
-        confidenceScore: sample2.confidenceScore,
-        lockDurationMs: Date.now() - startedAt,
-        attemptCount: 2,
-      },
-    };
-  }
-
   let samples: LocationLockSample[] = [];
   let isLocked = false;
   let finalCoordinate: GeoCoordinate | null = null;
-  let confidenceScore = 50;
+  let confidenceScore = 0;
+  let attemptCount = 0;
 
-  for (let attempt = 0; attempt < 3 && !isLocked; attempt += 1) {
+  for (let attempt = 0; permissionGranted && attempt < 3 && !isLocked; attempt += 1) {
+    attemptCount++;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const position = await Promise.race([
         Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.High,
         }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('GPS fix timeout')), 4000)
-        ),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('GPS fix timeout')), 4000);
+        }),
       ]);
 
+      if (!position.timestamp || Math.abs(Date.now() - position.timestamp) > 15000) continue;
       const coord: GeoCoordinate = {
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy ?? 12,
-        timestamp: position.timestamp || Date.now(),
+        accuracy: position.coords.accuracy ?? -1,
+        timestamp: Math.round(position.timestamp),
         provider: 'GPS_HARDWARE',
       };
 
@@ -91,39 +68,30 @@ export async function acquireDualSampleLocationLock(
         await new Promise((resolve) => setTimeout(resolve, 400));
       }
     } catch {
-      const fallbackCoord: GeoCoordinate = {
-        latitude: presetFallback.latitude,
-        longitude: presetFallback.longitude,
-        accuracy: 28,
-        timestamp: Date.now(),
-        provider: 'WIFI_NETWORK',
-      };
-      const processed = LocationLockService.processSample(samples, fallbackCoord);
-      samples = processed.samples;
-      isLocked = processed.isLocked;
-      finalCoordinate = processed.finalCoordinate ?? fallbackCoord;
-      confidenceScore = processed.confidenceScore;
+      // A failed request contributes no sample. Keep any real fix we already have.
+    } finally {
+      clearTimeout(timer);
     }
   }
 
   const resolvedCoordinate = finalCoordinate ?? {
     latitude: presetFallback.latitude,
     longitude: presetFallback.longitude,
-    accuracy: 25,
+    accuracy: -1,
     timestamp: Date.now(),
     provider: 'MANUAL_PRESET',
   };
 
   return {
-    permissionGranted: true,
+    permissionGranted,
     coordinate: resolvedCoordinate,
     lockState: {
       isLocked,
       samples,
-      finalCoordinate: resolvedCoordinate,
+      finalCoordinate: isLocked ? resolvedCoordinate : null,
       confidenceScore,
       lockDurationMs: Date.now() - startedAt,
-      attemptCount: samples.length,
+      attemptCount,
     },
   };
 }

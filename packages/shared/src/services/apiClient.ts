@@ -142,6 +142,7 @@ export function createResqLinkApi({ getBaseUrl, storage, onUnauthorized }: ApiCl
       language: LanguageCode;
       selectedPreset: PresetLocation;
       currentLocation: GeoCoordinate | null;
+      previousLocation?: GeoCoordinate;
     }) => request<EmergencyAlert>('/sos', { method: 'POST', body: JSON.stringify(payload) }),
     cancelSos: (alertId: string) =>
       request<{ ok: boolean }>(`/alerts/${alertId}/cancel`, { method: 'POST' }),

@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.core.deps import AdminOrHospital, AnyUser, DbSession
 from app.db.models import Hospital, HospitalAdmission, HospitalStatus
-from app.db.models.alert import Alert
+from app.db.models.alert import Alert, AlertOwner
 from app.db.models.responder import Responder
 from app.routers.ws import manager as ws_manager
 from app.schemas.hospital import BedUpdate
@@ -79,6 +79,7 @@ async def toggle_oxygen(hospital_id: str, user: AdminOrHospital, db: DbSession) 
         raise HTTPException(status_code=404, detail="Hospital not found")
     h.oxygen_available = not h.oxygen_available
     await db.flush()
+    await ws_manager.broadcast("hospital_updated", _h_dict(h))
     return _h_dict(h)
 
 
@@ -152,6 +153,7 @@ async def accept_and_dispatch(alert_id: str, user: AdminOrHospital, db: DbSessio
         "assignedHospital": alert.assigned_hospital,
         "estimatedArrivalMinutes": alert.estimated_arrival_minutes,
     }
-    await ws_manager.broadcast("alert_dispatched", payload)
+    owner = await db.get(AlertOwner, alert_id)
+    await ws_manager.broadcast("alert_dispatched", payload, owner=owner.username if owner else None)
 
     return {"ok": True, "alertId": alert_id, "status": "DISPATCHED", "dispatchedAt": dispatched_at}

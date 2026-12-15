@@ -35,6 +35,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "test": "node --test tests/sos.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "private": true

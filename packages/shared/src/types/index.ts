@@ -162,6 +162,7 @@ export interface AuditLogEntry {
     | 'SOS_TRIGGERED'
     | 'GPS_SAMPLE_ACQUIRED'
     | 'LOCATION_LOCK_VERIFIED'
+    | 'LOCATION_UNVERIFIED'
     | 'LOCATION_FALLBACK_TRIGGERED'
     | 'AI_TRIAGE_COMPUTED'
     | 'RESPONDER_ALLOCATED'
@@ -213,15 +214,15 @@ export interface EmergencyContact {
 export interface PatientMedicalProfile {
   abhaId: string;
   name: string;
-  age: number;
-  gender: 'Male' | 'Female' | 'Other';
+  age: number | null;
+  gender: 'Male' | 'Female' | 'Other' | null;
   bloodGroup: string;
   allergies: string[];
   chronicConditions: string[];
   currentMedications: string[];
   emergencyContacts: EmergencyContact[];
   organDonor: boolean;
-  preferredHospital?: string;
+  preferredHospital?: string | null;
 }
 
 export interface HospitalEmergencyStatus {

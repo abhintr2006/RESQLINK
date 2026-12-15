@@ -2,71 +2,56 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from typing import Any
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 
-from app.core.logging import get_logger
+from app.core.deps import authenticate_token
+from app.schemas.auth import CurrentUser
 
-logger = get_logger(__name__)
 router = APIRouter()
 
 
 class ConnectionManager:
-    """Manages active WebSocket connections and broadcasts events."""
-
     def __init__(self) -> None:
-        self._lock = asyncio.Lock()
-        self._connections: list[WebSocket] = []
+        self._connections: dict[WebSocket, CurrentUser] = {}
 
-    async def connect(self, ws: WebSocket) -> None:
-        await ws.accept()
-        async with self._lock:
-            self._connections.append(ws)
-        logger.info("ws_connected", total=len(self._connections))
+    def connect(self, ws: WebSocket, user: CurrentUser) -> None:
+        self._connections[ws] = user
 
-    async def disconnect(self, ws: WebSocket) -> None:
-        async with self._lock:
-            self._connections = [c for c in self._connections if c is not ws]
-        logger.info("ws_disconnected", total=len(self._connections))
+    def disconnect(self, ws: WebSocket) -> None:
+        self._connections.pop(ws, None)
 
-    async def broadcast(self, event: str, payload: Any) -> None:
-        """Send a JSON event frame to every connected client."""
+    async def broadcast(self, event: str, payload: Any, *, owner: str | None = None) -> None:
         message = json.dumps({"event": event, "data": payload})
-        dead: list[WebSocket] = []
-        async with self._lock:
-            targets = list(self._connections)
+        targets = [
+            ws for ws, user in self._connections.items()
+            if event == "hospital_updated" or user.role != "patient" or user.username == owner
+        ]
         for ws in targets:
             try:
                 await ws.send_text(message)
-            except Exception:
-                dead.append(ws)
-        if dead:
-            async with self._lock:
-                self._connections = [c for c in self._connections if c not in dead]
+            except (WebSocketDisconnect, OSError, RuntimeError):
+                self.disconnect(ws)
 
 
-# Singleton instance shared across routers
 manager = ConnectionManager()
 
 
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
-    """
-    JWT-optional WebSocket for real-time alert/fleet/hospital events.
-
-    Events pushed:
-      - alert_created        { alert }
-      - alert_status_updated { alertId, status }
-      - responder_updated    { responder }
-      - hospital_updated     { hospital }
-    """
-    await manager.connect(websocket)
+    await websocket.accept()
     try:
+        token = await asyncio.wait_for(websocket.receive_text(), timeout=10)
+        user, expires = authenticate_token(token)
+        await websocket.send_json({"event": "ready"})
+        manager.connect(websocket, user)
         while True:
-            # Keep the connection alive; the server only pushes, client sends pings
-            await websocket.receive_text()
+            await asyncio.wait_for(websocket.receive_text(), timeout=expires - time.time())
+    except (HTTPException, asyncio.TimeoutError):
+        await websocket.close(code=4401)
     except WebSocketDisconnect:
-        await manager.disconnect(websocket)
-    except Exception:
-        await manager.disconnect(websocket)
+        pass
+    finally:
+        manager.disconnect(websocket)

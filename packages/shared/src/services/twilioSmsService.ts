@@ -26,12 +26,14 @@ export class TwilioSmsService {
     category: EmergencyCategory,
     userName?: string
   ): string {
+    const accuracy = coord.provider === 'MANUAL_PRESET' ? 'MANUAL'
+      : coord.accuracy > 0 ? Math.round(coord.accuracy) + 'm' : 'UNKNOWN';
     const lat = coord.latitude.toFixed(5);
     const lng = coord.longitude.toFixed(5);
     const timeShort = new Date().toISOString().substring(11, 19); // HH:MM:SS
     const name = userName ? userName.substring(0, 10) : 'CITIZEN';
 
-    return `RESQ#${alertId}#LOC:${lat},${lng}#ACC:${Math.round(coord.accuracy)}m#TYPE:${category}#USR:${name}#TIME:${timeShort}#URGENT_108_DISPATCH`;
+    return `RESQ#${alertId}#LOC:${lat},${lng}#ACC:${accuracy}#TYPE:${category}#USR:${name}#TIME:${timeShort}#URGENT_108_DISPATCH`;
   }
 
   /**

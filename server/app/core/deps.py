@@ -19,15 +19,19 @@ bearer_scheme = HTTPBearer(auto_error=False)
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
 ) -> CurrentUser:
+    return authenticate_token(credentials.credentials if credentials else "")[0]
+
+
+def authenticate_token(token: str) -> tuple[CurrentUser, int]:
     exc = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Authentication required",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    if credentials is None or credentials.scheme.lower() != "bearer":
+    if not token:
         raise exc
     try:
-        payload = decode_access_token(credentials.credentials)
+        payload = decode_access_token(token)
         username = payload.get("sub")
         role = payload.get("role")
         display_name = payload.get("displayName")
@@ -38,8 +42,8 @@ async def get_current_user(
             role=role,
             displayName=display_name,
             hospitalId=payload.get("hospitalId"),
-        )
-    except (jwt.PyJWTError, TypeError, ValueError):
+        ), int(payload["exp"])
+    except (jwt.PyJWTError, TypeError, ValueError, KeyError):
         raise exc
 
 
