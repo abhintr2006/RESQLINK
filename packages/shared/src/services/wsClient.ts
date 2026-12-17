@@ -39,10 +39,21 @@ export interface ResqLinkWsOptions {
 }
 
 /**
+ * Strip trailing `/` characters without backtracking regexes.
+ */
+export function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
+/**
  * Derive the FastAPI `/api/ws` WebSocket URL from an HTTP(S) API base URL.
  */
 export function buildWsUrlFromApiBase(apiBaseUrl: string): string {
-  const clean = apiBaseUrl.replace(/\/+$/, '');
+  const clean = stripTrailingSlashes(apiBaseUrl);
   const wsBase = clean.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
   return wsBase.endsWith('/api') ? `${wsBase}/ws` : `${wsBase}/api/ws`;
 }

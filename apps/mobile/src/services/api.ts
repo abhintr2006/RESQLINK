@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { createResqLinkApi } from '@resqlink/shared/services/apiClient';
-import { buildWsUrlFromApiBase } from '@resqlink/shared/services/wsClient';
+import { buildWsUrlFromApiBase, stripTrailingSlashes } from '@resqlink/shared/services/wsClient';
 import { secureAuthStorage } from './secureAuthStorage';
 
 let runtimeApiOverride: string | null = null;
@@ -35,7 +35,7 @@ export function getMobileApiBaseUrl(): string {
     process.env.EXPO_PUBLIC_API_BASE_URL?.trim() ||
     fallbackBase;
 
-  const clean = candidate.replace(/\/+$/, '');
+  const clean = stripTrailingSlashes(candidate);
   return clean.endsWith('/api') ? clean : `${clean}/api`;
 }
 

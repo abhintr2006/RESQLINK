@@ -31,7 +31,7 @@ const hooks = registerHooks({
 const { mock } = await import('expo-location');
 const { acquireDualSampleLocationLock } = await import('../src/services/nativeLocation.ts');
 const { TwilioSmsService } = await import('@resqlink/shared/services/twilioSmsService');
-const { ResqLinkWebSocket, updateAlertHistory } = await import('@resqlink/shared/services/wsClient');
+const { buildWsUrlFromApiBase, ResqLinkWebSocket, stripTrailingSlashes, updateAlertHistory } = await import('@resqlink/shared/services/wsClient');
 hooks.deregister();
 
 const preset = { latitude: 12.88, longitude: 77.52 };
@@ -123,4 +123,12 @@ test('a socket becomes live only after authentication and ignores events after l
   socket.onmessage({ data: JSON.stringify(frame) });
   assert.deepEqual(events, [frame]);
   assert.deepEqual(statuses, [true, false]);
+});
+
+test('stripTrailingSlashes and buildWsUrlFromApiBase handle normal and long slash inputs cleanly', () => {
+  assert.equal(stripTrailingSlashes('https://api.example.com///'), 'https://api.example.com');
+  assert.equal(buildWsUrlFromApiBase('https://api.example.com/api///'), 'wss://api.example.com/api/ws');
+  assert.equal(buildWsUrlFromApiBase('http://localhost:8000/'), 'ws://localhost:8000/api/ws');
+  const pathological = `https://example.com/${'/'.repeat(50000)}x`;
+  assert.equal(stripTrailingSlashes(pathological), pathological);
 });

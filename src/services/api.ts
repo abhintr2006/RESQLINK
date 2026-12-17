@@ -1,11 +1,12 @@
 import { createResqLinkApi, type BootstrapPayload, type AuthUser, type SignupPayload } from '@resqlink/shared/services/apiClient';
+import { stripTrailingSlashes } from '@resqlink/shared/services/wsClient';
 
 export type { AuthUser, SignupPayload, BootstrapPayload };
 
 export function getApiBaseUrl(): string {
   const envUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
   if (envUrl) {
-    const clean = envUrl.replace(/\/+$/, '');
+    const clean = stripTrailingSlashes(envUrl);
     return clean.endsWith('/api') ? clean : `${clean}/api`;
   }
   if (typeof window !== 'undefined' && window.location.origin) {
