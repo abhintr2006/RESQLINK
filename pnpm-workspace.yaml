@@ -8,5 +8,6 @@ overrides:
   seroval: ^1.7.6
   seroval-plugins: ^1.7.6
   css-what: ^8.1.0
+  domutils: ^4.1.0
   minimatch: ^11.0.8
   plist: ^5.0.1
