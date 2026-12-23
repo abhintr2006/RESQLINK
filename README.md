@@ -252,6 +252,22 @@ The database is seeded on startup with the following demonstration accounts:
 
 ---
 
+## Releases
+
+All published builds are available on the [GitHub Releases](https://github.com/abhintr2006/RESQLINK/releases) page.
+
+| Release | Tag | Status | Platform / Artifacts |
+|---|---|---|---|
+| [(Android Pre-Release)](https://github.com/abhintr2006/RESQLINK/releases/tag/v0.2.0-dev.1) | `v0.2.0-dev.1` | Pre-release | Android Citizen Lifeline APK (`resqlink-citizen-v0.2.0-dev.1-android.apk`, `arm64-v8a` / `armeabi-v7a`) and `.sha256` checksum |
+| [v0.1.0 - RESQLINK: AI-Powered Citizen Emergency Assistance & Dispatch Platform](https://github.com/abhintr2006/RESQLINK/releases/tag/v.0.1.0) | `v.0.1.0` | Latest | Full-stack web, FastAPI backend, and Docker platform release |
+
+### Android Pre-Release Notes (`v0.2.0-dev.1`)
+- **APK Download:** [`resqlink-citizen-v0.2.0-dev.1-android.apk`](https://github.com/abhintr2006/RESQLINK/releases/download/v0.2.0-dev.1/resqlink-citizen-v0.2.0-dev.1-android.apk) (54,477,815 bytes)
+- **SHA-256 Checksum:** `b2a4054f0a1743221601638a9a255fe8c123bc001c4b0190ada48bf5e1177062`
+- **Scope & Signing:** Citizen Lifeline mobile app (`com.resqlink.citizen`, `@resqlink/mobile`), signed with the Android debug keystore for development testing only. On the Sign-In screen, open **Configure local backend URL** to point to your running FastAPI server. iOS build and testing remain deferred in [TODO.md](TODO.md).
+
+---
+
 ## Testing and Quality Assurance
 
 ### Run Backend Tests (26 Async Tests)
