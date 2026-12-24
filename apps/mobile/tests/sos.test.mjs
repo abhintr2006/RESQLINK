@@ -17,7 +17,27 @@ const hooks = registerHooks({
       ].join('\n');
       return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(mock) };
     }
-    if (specifier === '../utils/secureRandom') return next(specifier + '.ts', context);
+    if (specifier === 'react-native') {
+      return {
+        shortCircuit: true,
+        url: 'data:text/javascript,' + encodeURIComponent("export const Platform = { OS: 'android' };"),
+      };
+    }
+    if (specifier === 'expo-constants') {
+      return {
+        shortCircuit: true,
+        url: 'data:text/javascript,' + encodeURIComponent('export default { expoConfig: {} };'),
+      };
+    }
+    if (specifier === 'expo-secure-store') {
+      return {
+        shortCircuit: true,
+        url: 'data:text/javascript,' + encodeURIComponent('export const getItemAsync = async () => null; export const setItemAsync = async () => {}; export const deleteItemAsync = async () => {};'),
+      };
+    }
+    if (specifier === '../utils/secureRandom' || specifier === './secureAuthStorage') {
+      return next(specifier + '.ts', context);
+    }
     return next(specifier, context);
   },
   load(url, context, next) {
@@ -32,6 +52,7 @@ const { mock } = await import('expo-location');
 const { acquireDualSampleLocationLock } = await import('../src/services/nativeLocation.ts');
 const { TwilioSmsService } = await import('@resqlink/shared/services/twilioSmsService');
 const { buildWsUrlFromApiBase, ResqLinkWebSocket, stripTrailingSlashes, updateAlertHistory } = await import('@resqlink/shared/services/wsClient');
+const { DEFAULT_PRODUCTION_API_BASE_URL, getMobileApiBaseUrl, getMobileWsUrl, setRuntimeApiBaseUrl } = await import('../src/services/api.ts');
 hooks.deregister();
 
 const preset = { latitude: 12.88, longitude: 77.52 };
@@ -131,4 +152,22 @@ test('stripTrailingSlashes and buildWsUrlFromApiBase handle normal and long slas
   assert.equal(buildWsUrlFromApiBase('http://localhost:8000/'), 'ws://localhost:8000/api/ws');
   const pathological = `https://example.com/${'/'.repeat(50000)}x`;
   assert.equal(stripTrailingSlashes(pathological), pathological);
+});
+
+test('getMobileApiBaseUrl defaults to baked-in production URL in standalone builds and supports runtime overrides', (t) => {
+  const prevEnv = process.env.EXPO_PUBLIC_API_BASE_URL;
+  delete process.env.EXPO_PUBLIC_API_BASE_URL;
+  setRuntimeApiBaseUrl(null);
+  t.after(() => {
+    setRuntimeApiBaseUrl(null);
+    if (prevEnv === undefined) delete process.env.EXPO_PUBLIC_API_BASE_URL;
+    else process.env.EXPO_PUBLIC_API_BASE_URL = prevEnv;
+  });
+
+  assert.equal(getMobileApiBaseUrl(), DEFAULT_PRODUCTION_API_BASE_URL);
+  assert.equal(getMobileWsUrl(), 'wss://resqlink-backend.onrender.com/api/ws');
+
+  setRuntimeApiBaseUrl('http://192.168.1.7:8000///');
+  assert.equal(getMobileApiBaseUrl(), 'http://192.168.1.7:8000/api');
+  assert.equal(getMobileWsUrl(), 'ws://192.168.1.7:8000/api/ws');
 });

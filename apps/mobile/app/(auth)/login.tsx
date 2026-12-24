@@ -148,7 +148,7 @@ export default function LoginScreen() {
           >
             <Server size={14} strokeWidth={1.75} color={palette.textMuted} />
             <Text style={[styles.serverToggleText, { color: palette.textMuted }]}>
-              {showServerConfig ? 'Hide backend endpoint' : 'Configure local backend URL'}
+              {showServerConfig ? 'Hide backend endpoint' : 'Configure backend URL'}
             </Text>
           </Pressable>
 
@@ -172,7 +172,7 @@ export default function LoginScreen() {
                 ]}
               />
               <Text style={[styles.helperText, { color: palette.textMuted }]}>
-                Android Emulator uses http://10.0.2.2:8000/api. For a physical phone on Wi-Fi, enter your PC LAN IP.
+                Standalone builds default to the hosted RESQLINK backend. Override only for local development (10.0.2.2 on emulator or PC LAN IP).
               </Text>
             </View>
           )}

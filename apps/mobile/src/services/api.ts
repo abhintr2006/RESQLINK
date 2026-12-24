@@ -4,6 +4,8 @@ import { createResqLinkApi } from '@resqlink/shared/services/apiClient';
 import { buildWsUrlFromApiBase, stripTrailingSlashes } from '@resqlink/shared/services/wsClient';
 import { secureAuthStorage } from './secureAuthStorage';
 
+export const DEFAULT_PRODUCTION_API_BASE_URL = 'https://resqlink-backend.onrender.com/api';
+
 let runtimeApiOverride: string | null = null;
 
 export function setRuntimeApiBaseUrl(url: string | null): void {
@@ -20,15 +22,19 @@ function getExpoHostIp(): string | null {
 
 /**
  * Resolve the FastAPI base URL:
- * 1) Runtime login override, 2) EXPO_PUBLIC_API_BASE_URL, 3) Expo Go LAN host IP, 4) Emulator default.
+ * 1) Runtime login override, 2) EXPO_PUBLIC_API_BASE_URL, 3) Expo Go LAN host IP,
+ * 4) Dev emulator/localhost default, 5) Baked-in hosted Render backend for standalone builds.
  */
 export function getMobileApiBaseUrl(): string {
   const expoHostIp = getExpoHostIp();
+  const isDevRuntime = typeof __DEV__ !== 'undefined' && __DEV__;
   const fallbackBase = expoHostIp
     ? `http://${expoHostIp}:8000/api`
-    : Platform.OS === 'android'
-      ? 'http://10.0.2.2:8000/api'
-      : 'http://localhost:8000/api';
+    : isDevRuntime
+      ? Platform.OS === 'android'
+        ? 'http://10.0.2.2:8000/api'
+        : 'http://localhost:8000/api'
+      : DEFAULT_PRODUCTION_API_BASE_URL;
 
   const candidate =
     runtimeApiOverride ||

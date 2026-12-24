@@ -63,10 +63,13 @@ jobs:
         working-directory: apps/mobile
         env:
           CI: "1"
+          EXPO_PUBLIC_API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL || 'https://resqlink-backend.onrender.com/api' }}
         run: npx expo prebuild --platform android
 
       - name: Build Android Release APK
         working-directory: apps/mobile/android
+        env:
+          EXPO_PUBLIC_API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL || 'https://resqlink-backend.onrender.com/api' }}
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
 
       - name: Package APK and SHA-256 checksum

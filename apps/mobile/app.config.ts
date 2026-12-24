@@ -20,7 +20,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.resqlink.citizen',
     adaptiveIcon: {
-      backgroundColor: '#F8F9FA',
+      backgroundColor: '#FEF2F2',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
