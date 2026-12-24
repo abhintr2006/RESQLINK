@@ -65,6 +65,26 @@ export const LANGUAGE_MAP: Record<LanguageCode, LanguageInfo> = Object.fromEntri
 /** All valid language codes */
 export const ALL_LANGUAGE_CODES: LanguageCode[] = INDIAN_LANGUAGES.map((l) => l.code);
 
+/** Right-to-left scheduled language codes */
+export const RTL_LANGUAGE_CODES: LanguageCode[] = ['ur', 'sd', 'ks'];
+
+/** Check if a language code uses right-to-left script */
+export function isRtlLanguage(code: LanguageCode): boolean {
+  return RTL_LANGUAGE_CODES.includes(code);
+}
+
+/** Low-resource languages flagged for native-speaker medical copy review */
+export const LOW_RESOURCE_REVIEW_LANGUAGES: LanguageCode[] = [
+  'mai',
+  'kok',
+  'sd',
+  'doi',
+  'mni',
+  'brx',
+  'sat',
+  'ks',
+];
+
 /** Get display label for a language code: "nativeName (name)" */
 export function getLanguageLabel(code: LanguageCode): string {
   const info = LANGUAGE_MAP[code];

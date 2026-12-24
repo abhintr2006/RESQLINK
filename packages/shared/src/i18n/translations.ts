@@ -1,6 +1,54 @@
 import { LanguageCode } from '../types';
 import { ALL_LANGUAGE_CODES } from './languages';
 
+import hiLocale from './locales/hi.json';
+import knLocale from './locales/kn.json';
+import teLocale from './locales/te.json';
+import taLocale from './locales/ta.json';
+import bnLocale from './locales/bn.json';
+import mrLocale from './locales/mr.json';
+import urLocale from './locales/ur.json';
+import mlLocale from './locales/ml.json';
+import guLocale from './locales/gu.json';
+import paLocale from './locales/pa.json';
+import orLocale from './locales/or.json';
+import asLocale from './locales/as.json';
+import maiLocale from './locales/mai.json';
+import saLocale from './locales/sa.json';
+import kokLocale from './locales/kok.json';
+import neLocale from './locales/ne.json';
+import sdLocale from './locales/sd.json';
+import doiLocale from './locales/doi.json';
+import mniLocale from './locales/mni.json';
+import brxLocale from './locales/brx.json';
+import satLocale from './locales/sat.json';
+import ksLocale from './locales/ks.json';
+
+const LOCALE_PACKS: Partial<Record<LanguageCode, Record<string, string>>> = {
+  hi: hiLocale,
+  kn: knLocale,
+  te: teLocale,
+  ta: taLocale,
+  bn: bnLocale,
+  mr: mrLocale,
+  ur: urLocale,
+  ml: mlLocale,
+  gu: guLocale,
+  pa: paLocale,
+  or: orLocale,
+  as: asLocale,
+  mai: maiLocale,
+  sa: saLocale,
+  kok: kokLocale,
+  ne: neLocale,
+  sd: sdLocale,
+  doi: doiLocale,
+  mni: mniLocale,
+  brx: brxLocale,
+  sat: satLocale,
+  ks: ksLocale,
+};
+
 /**
  * Translation dictionary structure.
  * Every key maps to a Partial<Record<LanguageCode, string>>.
@@ -582,11 +630,22 @@ const emergencyCategories: TranslationDict = {
     en: 'SOS received. Waiting for the hospital to confirm dispatch.',
     hi: 'आपका आपातकालीन अनुरोध प्राप्त हुआ है। अस्पताल की पुष्टि की प्रतीक्षा है।',
     kn: 'ತುರ್ತು ವಿನಂತಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ. ಆಸ್ಪತ್ರೆಯ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ.',
+    ta: 'SOS பெறப்பட்டது. மருத்துவமனை அனுப்பும் உறுதிப்படுத்தலுக்காக காத்திருக்கிறது.',
+    te: 'SOS అందింది. ఆసుపత్రి డిస్పాచ్ నిర్ధారణ కోసం వేచి ఉంది.',
   },
   'sos.trigger_button': {
     en: 'Send emergency SOS',
     hi: 'आपातकालीन SOS भेजें',
     kn: 'ತುರ್ತು SOS ಕಳುಹಿಸಿ',
+    ta: 'அவசர SOS அனுப்பவும்',
+    te: 'అత్యవసర SOS పంపండి',
+  },
+  'sos.voice_announcement': {
+    en: 'RESQLINK emergency alert active. Sending verified coordinates to dispatch now.',
+    hi: 'रेस्कलिंक आपातकालीन अलर्ट सक्रिय है। सत्यापित स्थान निर्देशांक डिस्पैच केंद्र को भेजे जा रहे हैं।',
+    kn: 'ರೆಸ್ಕ್‌ಲಿಂಕ್ ತುರ್ತು ಎಚ್ಚರಿಕೆ ಸಕ್ರಿಯವಾಗಿದೆ. ದೃಢೀಕೃತ ಸ್ಥಳ ನಿರ್ದೇಶಾಂಕಗಳನ್ನು ರವಾನೆ ಕೇಂದ್ರಕ್ಕೆ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ.',
+    ta: 'RESQLINK அவசர எச்சரிக்கை செயலில் உள்ளது. சரிபார்க்கப்பட்ட இருப்பிடத் தகவல்கள் அனுப்பப்படுகின்றன.',
+    te: 'RESQLINK అత్యవసర హెచ్చరిక సక్రియంగా ఉంది. ధృవీకరించబడిన స్థాన సమాచారం డిస్పాచ్‌కు పంపబడుతోంది.',
   },
   'sos.cardiac': {
     en: 'Cardiac Arrest',
@@ -747,11 +806,11 @@ const emergencyCategories: TranslationDict = {
     te: 'వాయిస్ మరియు యాక్సెసిబిలిటీ మద్దతు',
   },
   'sos.voice_support_desc': {
-    en: 'Guidance is available in English, ಕನ್ನಡ, and हिन्दी during an active response.',
-    hi: 'सक्रिय प्रतिक्रिया के दौरान अंग्रेज़ी, कन्नड़ और हिन्दी में मार्गदर्शन उपलब्ध है।',
-    kn: 'ಸಕ್ರಿಯ ಪ್ರತಿಕ್ರಿಯೆಯ ಸಮಯದಲ್ಲಿ ಇಂಗ್ಲಿಷ್, ಕನ್ನಡ ಮತ್ತು ಹಿಂದಿಯಲ್ಲಿ ಮಾರ್ಗದರ್ಶನ ಲಭ್ಯವಿದೆ.',
-    ta: 'செயலில் உள்ள மீட்பின் போது ஆங்கிலம், கன்னடம் மற்றும் இந்தியில் வழிகாட்டுதல் கிடைக்கும்.',
-    te: 'యాక్టివ్ రెస్పాన్స్ సమయంలో ఇంగ్లీష్, కన్నడ మరియు హిందీలలో మార్గదర్శకత్వం అందుబాటులో ఉంది.',
+    en: 'Guidance is available across all 22 scheduled Indian languages and English during an active response.',
+    hi: 'सक्रिय प्रतिक्रिया के दौरान सभी 22 अनुसूचित भारतीय भाषाओं और अंग्रेज़ी में मार्गदर्शन उपलब्ध है।',
+    kn: 'ಸಕ್ರಿಯ ಪ್ರತಿಕ್ರಿಯೆಯ ಸಮಯದಲ್ಲಿ ಎಲ್ಲಾ 22 ಅನುಸೂಚಿತ ಭಾರತೀಯ ಭಾಷೆಗಳು ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾರ್ಗದರ್ಶನ ಲಭ್ಯವಿದೆ.',
+    ta: 'செயலில் உள்ள மீட்பின் போது அனைத்து 22 இந்திய மொழிகளிலும் ஆங்கிலத்திலும் வழிகாட்டுதல் கிடைக்கும்.',
+    te: 'యాక్టివ్ రెస్పాన్స్ సమయంలో అన్ని 22 భారతీయ భాషలు మరియు ఇంగ్లీష్‌లో మార్గదర్శకత్వం అందుబాటులో ఉంది.',
   },
   'sos.gps_telemetry': {
     en: 'Location',
@@ -1583,6 +1642,171 @@ const dpdp: TranslationDict = {
 };
 
 // ---------------------------------------------------------------------------
+// Mobile Citizen Lifeline UI
+// ---------------------------------------------------------------------------
+const mobile: TranslationDict = {
+  'mobile.citizen_subtitle': {
+    en: 'Citizen Lifeline · 108 CAD',
+  },
+  'mobile.location_lock': {
+    en: 'Location lock',
+  },
+  'mobile.verifying_gps': {
+    en: 'Verifying GPS',
+  },
+  'mobile.verified': {
+    en: 'Verified',
+  },
+  'mobile.awaiting_second_fix': {
+    en: 'Awaiting 2nd fix',
+  },
+  'mobile.coordinates': {
+    en: 'Coordinates',
+  },
+  'mobile.two_fix_delta': {
+    en: '2-fix delta',
+  },
+  'mobile.accuracy': {
+    en: 'Accuracy',
+  },
+  'mobile.reverify_gps': {
+    en: 'Re-verify GPS',
+  },
+  'mobile.locking': {
+    en: 'Locking',
+  },
+  'mobile.outer_ward': {
+    en: 'Outer ward',
+  },
+  'mobile.central_ward': {
+    en: 'Central ward',
+  },
+  'mobile.live': {
+    en: 'Live',
+  },
+  'mobile.offline': {
+    en: 'Offline',
+  },
+  'mobile.call_action': {
+    en: 'Call',
+  },
+  'mobile.sms_fallback_btn': {
+    en: '2G SMS fallback',
+  },
+  'mobile.confirm_dispatch_title': {
+    en: 'Confirm emergency dispatch',
+  },
+  'mobile.confirm_dispatch_body': {
+    en: 'RESQLINK will verify your 2-sample GPS lock, transmit your emergency alert to 108 CAD, and open your emergency dialer.',
+  },
+  'mobile.dispatch_sos_now': {
+    en: 'Dispatch SOS now',
+  },
+  'mobile.active_dispatch': {
+    en: 'Active dispatch',
+  },
+  'mobile.eta': {
+    en: 'ETA',
+  },
+  'mobile.driver': {
+    en: 'Driver',
+  },
+  'mobile.immediate_first_aid': {
+    en: 'Immediate first-aid steps',
+  },
+  'mobile.cancel_sos_request': {
+    en: 'Cancel SOS request',
+  },
+  'mobile.abha_health_card': {
+    en: 'ABHA health card',
+  },
+  'mobile.abha_subtitle': {
+    en: 'Shared with ambulance and ER trauma bay on SOS',
+  },
+  'mobile.clinical_triage_profile': {
+    en: 'Clinical triage profile',
+  },
+  'mobile.chronic_conditions': {
+    en: 'Chronic conditions',
+  },
+  'mobile.current_medications': {
+    en: 'Current medications',
+  },
+  'mobile.none_recorded': {
+    en: 'None recorded',
+  },
+  'mobile.organ_donor': {
+    en: 'Organ donor',
+  },
+  'mobile.yes': {
+    en: 'Yes',
+  },
+  'mobile.no': {
+    en: 'No',
+  },
+  'mobile.edit': {
+    en: 'Edit',
+  },
+  'mobile.nearby_er_icu': {
+    en: 'Nearby ER & ICU',
+  },
+  'mobile.sorted_by_distance': {
+    en: 'Sorted by distance from your location',
+  },
+  'mobile.list_view': {
+    en: 'List',
+  },
+  'mobile.map_view': {
+    en: 'Map',
+  },
+  'mobile.oxygen_ready': {
+    en: 'Oxygen ready',
+  },
+  'mobile.limited_o2': {
+    en: 'Limited O2',
+  },
+  'mobile.call_er': {
+    en: 'Call ER',
+  },
+  'mobile.directions': {
+    en: 'Directions',
+  },
+  'mobile.history_settings': {
+    en: 'History & settings',
+  },
+  'mobile.signed_in_as': {
+    en: 'Signed in as',
+  },
+  'mobile.accessibility': {
+    en: 'Accessibility',
+  },
+  'mobile.high_contrast_sub': {
+    en: 'Black background with high-visibility yellow ink',
+  },
+  'mobile.voice_guidance_sub': {
+    en: 'Speak dispatch confirmation in your language',
+  },
+  'mobile.language_section': {
+    en: 'Language',
+  },
+  'mobile.all_languages_badge': {
+    en: '22 scheduled languages + English',
+  },
+  'mobile.connectivity_test': {
+    en: 'Connectivity test mode',
+  },
+  'mobile.recent_alerts': {
+    en: 'Recent alerts',
+  },
+  'mobile.no_recent_alerts': {
+    en: 'No past emergency requests recorded on this account.',
+  },
+  'mobile.sign_out': {
+    en: 'Sign out',
+  },
+};
+
+// ---------------------------------------------------------------------------
 // Merge all sections into a single flat dictionary
 // ---------------------------------------------------------------------------
 const ALL_TRANSLATIONS: TranslationDict = {
@@ -1599,17 +1823,23 @@ const ALL_TRANSLATIONS: TranslationDict = {
   ...simulation,
   ...common,
   ...dpdp,
+  ...mobile,
 };
 
 /**
  * Complete resource matrix: every key exists for every supported language.
- * Existing reviewed translations are preserved; untranslated keys use the
- * English safety fallback rather than exposing a raw key to users.
+ * Existing reviewed translations take precedence; locale JSON packs fill all
+ * remaining scheduled Indian languages before falling back to English.
  */
 const COMPLETE_TRANSLATIONS: Record<string, Record<LanguageCode, string>> = Object.fromEntries(
   Object.entries(ALL_TRANSLATIONS).map(([key, entry]) => [
     key,
-    Object.fromEntries(ALL_LANGUAGE_CODES.map((code) => [code, entry[code] ?? entry.en ?? key])),
+    Object.fromEntries(
+      ALL_LANGUAGE_CODES.map((code) => [
+        code,
+        entry[code] ?? LOCALE_PACKS[code]?.[key] ?? entry.en ?? key,
+      ])
+    ),
   ]),
 ) as Record<string, Record<LanguageCode, string>>;
 

@@ -11,6 +11,8 @@ interface LocationLockCardProps {
   preset: PresetLocation;
   isAcquiring: boolean;
   onRefresh: () => void;
+  t?: (key: string, fallback?: string) => string;
+  isRtl?: boolean;
 }
 
 export const LocationLockCard: React.FC<LocationLockCardProps> = ({
@@ -20,12 +22,19 @@ export const LocationLockCard: React.FC<LocationLockCardProps> = ({
   preset,
   isAcquiring,
   onRefresh,
+  t = (_key, fallback) => fallback ?? '',
+  isRtl = false,
 }) => {
   const activeCoord = coordinate ?? preset;
   const manual = !coordinate || coordinate.provider === 'MANUAL_PRESET';
   const samples = lockState?.samples ?? [];
   const lastSample = samples[samples.length - 1];
   const isLocked = Boolean(!manual && !isAcquiring && lockState?.isLocked);
+  const rowDir = isRtl ? 'row-reverse' : 'row';
+  const textDirStyle = {
+    textAlign: (isRtl ? 'right' : 'left') as 'right' | 'left',
+    writingDirection: (isRtl ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
+  };
 
   return (
     <View
@@ -37,16 +46,19 @@ export const LocationLockCard: React.FC<LocationLockCardProps> = ({
         },
       ]}
     >
-      <View style={styles.headerRow}>
-        <View style={styles.titleRow}>
+      <View style={[styles.headerRow, { flexDirection: rowDir }]}>
+        <View style={[styles.titleRow, { flexDirection: rowDir }]}>
           <MapPin size={16} strokeWidth={1.75} color={palette.textSecondary} />
-          <Text style={[styles.title, { color: palette.textPrimary }]}>Location lock</Text>
+          <Text style={[styles.title, textDirStyle, { color: palette.textPrimary }]}>
+            {t('mobile.location_lock', 'Location lock')}
+          </Text>
         </View>
 
         <View
           style={[
             styles.statusBadge,
             {
+              flexDirection: rowDir,
               backgroundColor: isLocked ? palette.readySoft : palette.amberSoft,
               borderColor: palette.border,
             },
@@ -61,43 +73,65 @@ export const LocationLockCard: React.FC<LocationLockCardProps> = ({
           <Text
             style={[
               styles.statusText,
+              textDirStyle,
               { color: isLocked ? palette.ready : palette.amber },
             ]}
           >
             {isAcquiring
-              ? 'Verifying GPS'
-              : manual ? 'Manual preset' : isLocked ? 'GPS verified' : 'Unverified'}
+              ? t('mobile.verifying_gps', 'Verifying GPS')
+              : manual
+                ? preset.isPeripheral
+                  ? t('mobile.outer_ward', 'Outer ward')
+                  : t('mobile.central_ward', 'Central ward')
+                : isLocked
+                  ? t('mobile.verified', 'Verified')
+                  : t('mobile.awaiting_second_fix', 'Awaiting 2nd fix')}
           </Text>
         </View>
       </View>
 
-      <Text style={[styles.wardText, { color: palette.textSecondary }]} numberOfLines={1}>
-        {manual ? preset.name : 'Device location'}
+      <Text style={[styles.wardText, textDirStyle, { color: palette.textSecondary }]} numberOfLines={1}>
+        {manual ? preset.name : t('sim.location', 'Location')}
       </Text>
 
-      <View style={[styles.telemetryRow, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}>
+      <View
+        style={[
+          styles.telemetryRow,
+          {
+            flexDirection: rowDir,
+            backgroundColor: palette.surfaceAlt,
+            borderColor: palette.border,
+          },
+        ]}
+      >
         <View style={styles.telemetryCol}>
-          <Text style={[styles.metaLabel, { color: palette.textMuted }]}>Coordinates</Text>
+          <Text style={[styles.metaLabel, textDirStyle, { color: palette.textMuted }]}>
+            {t('mobile.coordinates', 'Coordinates')}
+          </Text>
           <Text style={[styles.monoValue, { color: palette.textPrimary }]}>
             {activeCoord.latitude.toFixed(5)}, {activeCoord.longitude.toFixed(5)}
           </Text>
         </View>
 
-        <View style={styles.telemetryColRight}>
-          <Text style={[styles.metaLabel, { color: palette.textMuted }]}>
-            {lastSample?.deltaFromPrevious !== undefined ? '2-fix delta' : 'Accuracy'}
+        <View style={[styles.telemetryColRight, isRtl && { alignItems: 'flex-start' }]}>
+          <Text style={[styles.metaLabel, textDirStyle, { color: palette.textMuted }]}>
+            {lastSample?.deltaFromPrevious !== undefined
+              ? t('mobile.two_fix_delta', '2-fix delta')
+              : t('mobile.accuracy', 'Accuracy')}
           </Text>
           <Text style={[styles.monoValue, { color: palette.textPrimary }]}>
             {lastSample?.deltaFromPrevious !== undefined
               ? `${lastSample.deltaFromPrevious} m`
-              : !manual && coordinate.accuracy > 0 ? Math.round(coordinate.accuracy) + ' m' : 'Unknown'}
+              : !manual && coordinate.accuracy > 0
+                ? Math.round(coordinate.accuracy) + ' m'
+                : '—'}
           </Text>
         </View>
       </View>
 
-      <View style={styles.footerRow}>
-        <Text style={[styles.samplesMeta, { color: palette.textMuted }]}>
-          {manual ? 'No GPS fix' : samples.length + ' GPS readings'}
+      <View style={[styles.footerRow, { flexDirection: rowDir }]}>
+        <Text style={[styles.samplesMeta, textDirStyle, { color: palette.textMuted }]}>
+          {manual ? t('mobile.awaiting_second_fix', 'Awaiting 2nd fix') : `${samples.length} GPS`}
         </Text>
         <Pressable
           onPress={onRefresh}
@@ -105,16 +139,17 @@ export const LocationLockCard: React.FC<LocationLockCardProps> = ({
           style={({ pressed }) => [
             styles.refreshBtn,
             {
+              flexDirection: rowDir,
               borderColor: palette.border,
               backgroundColor: pressed ? palette.surfaceAlt : palette.surface,
             },
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Re-verify GPS coordinates"
+          accessibilityLabel={t('mobile.reverify_gps', 'Re-verify GPS')}
         >
           <RefreshCw size={14} strokeWidth={1.75} color={palette.textSecondary} />
-          <Text style={[styles.refreshText, { color: palette.textSecondary }]}>
-            {isAcquiring ? 'Locking' : 'Re-verify GPS'}
+          <Text style={[styles.refreshText, textDirStyle, { color: palette.textSecondary }]}>
+            {isAcquiring ? t('mobile.locking', 'Locking') : t('mobile.reverify_gps', 'Re-verify GPS')}
           </Text>
         </Pressable>
       </View>

@@ -1,9 +1,13 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Clock, Eye, Globe, LogOut, ShieldCheck, Volume2 } from 'lucide-react-native';
-import { INDIAN_LANGUAGES, POPULAR_INDIAN_LANGUAGES } from '@resqlink/shared/i18n/languages';
+import { Check, Clock, Eye, Globe, LogOut, Search, ShieldCheck, Volume2 } from 'lucide-react-native';
+import {
+  INDIAN_LANGUAGES,
+  LOW_RESOURCE_REVIEW_LANGUAGES,
+  isRtlLanguage,
+} from '@resqlink/shared/i18n/languages';
 import type { NetworkTier } from '@resqlink/shared/types';
 import { useResqLinkMobile } from '../../src/context/ResqLinkMobileContext';
 import { MONO_FONT, RADIUS, SPACE } from '../../src/theme/tokens';
@@ -15,7 +19,9 @@ export default function HistoryAndSettingsScreen() {
     authUser,
     alertHistory,
     language,
+    isRtl,
     setLanguage,
+    t,
     assistiveHighContrast,
     toggleHighContrast,
     voiceGuidanceEnabled,
@@ -25,7 +31,28 @@ export default function HistoryAndSettingsScreen() {
     logout,
   } = useResqLinkMobile();
 
-  const quickLanguages = INDIAN_LANGUAGES.filter((l) => POPULAR_INDIAN_LANGUAGES.includes(l.code));
+  const [languageQuery, setLanguageQuery] = useState('');
+
+  const filteredLanguages = useMemo(() => {
+    const q = languageQuery.trim().toLowerCase();
+    if (!q) return INDIAN_LANGUAGES;
+    return INDIAN_LANGUAGES.filter(
+      (lang) =>
+        lang.name.toLowerCase().includes(q) ||
+        lang.nativeName.toLowerCase().includes(q) ||
+        lang.code.toLowerCase().includes(q) ||
+        lang.region.toLowerCase().includes(q)
+    );
+  }, [languageQuery]);
+
+  const rowDir = isRtl ? 'row-reverse' : 'row';
+  const textDirStyle = useMemo(
+    () => ({
+      textAlign: (isRtl ? 'right' : 'left') as 'right' | 'left',
+      writingDirection: (isRtl ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
+    }),
+    [isRtl]
+  );
 
   const handleLogout = async () => {
     await logout();
@@ -36,36 +63,44 @@ export default function HistoryAndSettingsScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.bg }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.container}>
         <View>
-          <Text style={[styles.pageTitle, { color: palette.textPrimary }]}>History & settings</Text>
-          <Text style={[styles.pageSub, { color: palette.textMuted }]}>
-            Signed in as {authUser?.displayName || 'Citizen'}
+          <Text style={[styles.pageTitle, textDirStyle, { color: palette.textPrimary }]}>
+            {t('mobile.history_settings', 'History & settings')}
+          </Text>
+          <Text style={[styles.pageSub, textDirStyle, { color: palette.textMuted }]}>
+            {t('mobile.signed_in_as', 'Signed in as')} {authUser?.displayName || t('patient.active_citizen', 'Citizen')}
           </Text>
         </View>
 
         {/* Accessibility & voice settings */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Accessibility</Text>
+          <Text style={[styles.sectionTitle, textDirStyle, { color: palette.textPrimary }]}>
+            {t('mobile.accessibility', 'Accessibility')}
+          </Text>
 
-          <View style={styles.settingRow}>
-            <View style={styles.settingLabelWrap}>
+          <View style={[styles.settingRow, { flexDirection: rowDir }]}>
+            <View style={[styles.settingLabelWrap, { flexDirection: rowDir }]}>
               <Eye size={16} strokeWidth={1.75} color={palette.textSecondary} />
               <View style={styles.settingTextCol}>
-                <Text style={[styles.settingTitle, { color: palette.textPrimary }]}>High-contrast mode</Text>
-                <Text style={[styles.settingSub, { color: palette.textMuted }]}>
-                  Black background with high-visibility yellow ink
+                <Text style={[styles.settingTitle, textDirStyle, { color: palette.textPrimary }]}>
+                  {t('sim.high_contrast', 'High-contrast mode')}
+                </Text>
+                <Text style={[styles.settingSub, textDirStyle, { color: palette.textMuted }]}>
+                  {t('mobile.high_contrast_sub', 'Black background with high-visibility yellow ink')}
                 </Text>
               </View>
             </View>
             <Switch value={assistiveHighContrast} onValueChange={toggleHighContrast} />
           </View>
 
-          <View style={styles.settingRow}>
-            <View style={styles.settingLabelWrap}>
+          <View style={[styles.settingRow, { flexDirection: rowDir }]}>
+            <View style={[styles.settingLabelWrap, { flexDirection: rowDir }]}>
               <Volume2 size={16} strokeWidth={1.75} color={palette.textSecondary} />
               <View style={styles.settingTextCol}>
-                <Text style={[styles.settingTitle, { color: palette.textPrimary }]}>Voice guidance</Text>
-                <Text style={[styles.settingSub, { color: palette.textMuted }]}>
-                  Speak dispatch confirmation in your language
+                <Text style={[styles.settingTitle, textDirStyle, { color: palette.textPrimary }]}>
+                  {t('sim.voice_guidance', 'Voice guidance')}
+                </Text>
+                <Text style={[styles.settingSub, textDirStyle, { color: palette.textMuted }]}>
+                  {t('mobile.voice_guidance_sub', 'Speak dispatch confirmation in your language')}
                 </Text>
               </View>
             </View>
@@ -73,45 +108,150 @@ export default function HistoryAndSettingsScreen() {
           </View>
         </View>
 
-        {/* Language selector */}
+        {/* Searchable 23-language selector */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <View style={styles.sectionHeader}>
-            <Globe size={16} strokeWidth={1.75} color={palette.textSecondary} />
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Language</Text>
+          <View style={[styles.languageHeaderRow, { flexDirection: rowDir }]}>
+            <View style={[styles.sectionHeader, { flexDirection: rowDir }]}>
+              <Globe size={16} strokeWidth={1.75} color={palette.textSecondary} />
+              <Text style={[styles.sectionTitle, textDirStyle, { color: palette.textPrimary }]}>
+                {t('mobile.language_section', 'Language')}
+              </Text>
+            </View>
+            <Text style={[styles.countBadge, { color: palette.textMuted }]}>
+              {t('mobile.all_languages_badge', '22 scheduled languages + English')}
+            </Text>
           </View>
-          <View style={styles.chipWrap}>
-            {quickLanguages.map((lang) => {
+
+          <View
+            style={[
+              styles.searchWrap,
+              {
+                flexDirection: rowDir,
+                backgroundColor: palette.surfaceAlt,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Search size={16} strokeWidth={1.75} color={palette.textMuted} />
+            <TextInput
+              value={languageQuery}
+              onChangeText={setLanguageQuery}
+              placeholder={t('nav.search_language', 'Search language...')}
+              placeholderTextColor={palette.textMuted}
+              style={[styles.searchInput, textDirStyle, { color: palette.textPrimary }]}
+              autoCapitalize="none"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+            />
+          </View>
+
+          <View style={styles.languageList}>
+            {filteredLanguages.map((lang) => {
               const selected = lang.code === language;
+              const langRtl = isRtlLanguage(lang.code);
+              const needsReview = LOW_RESOURCE_REVIEW_LANGUAGES.includes(lang.code);
               return (
                 <Pressable
                   key={lang.code}
                   onPress={() => setLanguage(lang.code)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
                   style={[
-                    styles.langChip,
+                    styles.langRow,
                     {
+                      flexDirection: rowDir,
                       backgroundColor: selected ? palette.inkDark : palette.surfaceAlt,
-                      borderColor: palette.border,
+                      borderColor: selected ? palette.inkDark : palette.border,
                     },
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.langChipText,
-                      { color: selected ? palette.surface : palette.textPrimary },
-                    ]}
-                  >
-                    {lang.nativeName}
-                  </Text>
+                  <View style={styles.langInfoCol}>
+                    <Text
+                      style={[
+                        styles.langNative,
+                        {
+                          color: selected ? palette.surface : palette.textPrimary,
+                          textAlign: isRtl ? 'right' : 'left',
+                        },
+                      ]}
+                    >
+                      {lang.nativeName}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.langMeta,
+                        {
+                          color: selected ? palette.surface : palette.textMuted,
+                          textAlign: isRtl ? 'right' : 'left',
+                          opacity: selected ? 0.8 : 1,
+                        },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {lang.name} · {lang.region}
+                    </Text>
+                  </View>
+
+                  <View style={[styles.langBadges, { flexDirection: rowDir }]}>
+                    {langRtl && (
+                      <View
+                        style={[
+                          styles.tagPill,
+                          {
+                            borderColor: selected ? palette.surface : palette.border,
+                            backgroundColor: 'transparent',
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.tagText,
+                            { color: selected ? palette.surface : palette.textSecondary },
+                          ]}
+                        >
+                          RTL
+                        </Text>
+                      </View>
+                    )}
+                    {needsReview && (
+                      <View
+                        style={[
+                          styles.tagPill,
+                          {
+                            borderColor: selected ? palette.surface : palette.border,
+                            backgroundColor: 'transparent',
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.tagText,
+                            { color: selected ? palette.surface : palette.textMuted },
+                          ]}
+                        >
+                          Draft
+                        </Text>
+                      </View>
+                    )}
+                    {selected && <Check size={16} strokeWidth={1.75} color={palette.surface} />}
+                  </View>
                 </Pressable>
               );
             })}
+            {filteredLanguages.length === 0 && (
+              <Text style={[styles.emptyText, textDirStyle, { color: palette.textMuted }]}>
+                No matching language for "{languageQuery}".
+              </Text>
+            )}
           </View>
         </View>
 
         {/* Network simulation override */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Connectivity test mode</Text>
-          <View style={styles.chipWrap}>
+          <Text style={[styles.sectionTitle, textDirStyle, { color: palette.textPrimary }]}>
+            {t('mobile.connectivity_test', 'Connectivity test mode')}
+          </Text>
+          <View style={[styles.chipWrap, { flexDirection: rowDir }]}>
             {(
               [
                 { label: 'Auto (NetInfo)', value: null },
@@ -144,25 +284,34 @@ export default function HistoryAndSettingsScreen() {
 
         {/* Recent emergency history */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <View style={styles.sectionHeader}>
+          <View style={[styles.sectionHeader, { flexDirection: rowDir }]}>
             <Clock size={16} strokeWidth={1.75} color={palette.textSecondary} />
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Recent alerts</Text>
+            <Text style={[styles.sectionTitle, textDirStyle, { color: palette.textPrimary }]}>
+              {t('mobile.recent_alerts', 'Recent alerts')}
+            </Text>
           </View>
           {alertHistory.length === 0 ? (
-            <Text style={[styles.emptyText, { color: palette.textMuted }]}>
-              No past emergency requests recorded on this account.
+            <Text style={[styles.emptyText, textDirStyle, { color: palette.textMuted }]}>
+              {t('mobile.no_recent_alerts', 'No past emergency requests recorded on this account.')}
             </Text>
           ) : (
             alertHistory.slice(0, 10).map((item) => (
               <View
                 key={item.id}
-                style={[styles.historyRow, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}
+                style={[
+                  styles.historyRow,
+                  {
+                    flexDirection: rowDir,
+                    backgroundColor: palette.surfaceAlt,
+                    borderColor: palette.border,
+                  },
+                ]}
               >
                 <View style={styles.historyBody}>
-                  <Text style={[styles.historyTitle, { color: palette.textPrimary }]}>
+                  <Text style={[styles.historyTitle, textDirStyle, { color: palette.textPrimary }]}>
                     #{item.shortCode} · {item.category.replace(/_/g, ' ')}
                   </Text>
-                  <Text style={[styles.historyMeta, { color: palette.textMuted }]}>
+                  <Text style={[styles.historyMeta, textDirStyle, { color: palette.textMuted }]}>
                     {item.equityMetadata?.wardName || 'Bengaluru'} · {item.status}
                   </Text>
                 </View>
@@ -176,21 +325,35 @@ export default function HistoryAndSettingsScreen() {
 
         {/* DPDP Privacy */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <View style={styles.sectionHeader}>
+          <View style={[styles.sectionHeader, { flexDirection: rowDir }]}>
             <ShieldCheck size={16} strokeWidth={1.75} color={palette.ready} />
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>DPDP Act 2023 notice</Text>
+            <Text style={[styles.sectionTitle, textDirStyle, { color: palette.textPrimary }]}>
+              {t('dpdp.title', 'DPDP Act 2023 notice')}
+            </Text>
           </View>
-          <Text style={[styles.dpdpText, { color: palette.textSecondary }]}>
-            Location and ABHA medical fields are transmitted only when you initiate an SOS dispatch and logged in the SHA-256 governance ledger.
+          <Text style={[styles.dpdpText, textDirStyle, { color: palette.textSecondary }]}>
+            {t(
+              'dpdp.item1_desc',
+              'Only real-time GPS coordinates and chosen emergency type are processed. Zero background telemetry or contact harvesting.'
+            )}
           </Text>
         </View>
 
         <Pressable
           onPress={() => void handleLogout()}
-          style={[styles.logoutBtn, { borderColor: palette.border, backgroundColor: palette.surface }]}
+          style={[
+            styles.logoutBtn,
+            {
+              flexDirection: rowDir,
+              borderColor: palette.border,
+              backgroundColor: palette.surface,
+            },
+          ]}
         >
           <LogOut size={16} strokeWidth={1.75} color={palette.accent} />
-          <Text style={[styles.logoutText, { color: palette.accent }]}>Sign out</Text>
+          <Text style={[styles.logoutText, { color: palette.accent }]}>
+            {t('mobile.sign_out', 'Sign out')}
+          </Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -208,19 +371,59 @@ const styles = StyleSheet.create({
     padding: SPACE[4],
     gap: SPACE[3],
   },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: SPACE[2] },
+  languageHeaderRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE[2],
+    flexWrap: 'wrap',
+  },
+  sectionHeader: { alignItems: 'center', gap: SPACE[2] },
   sectionTitle: { fontSize: 15, fontWeight: '600' },
+  countBadge: { fontFamily: MONO_FONT, fontSize: 11, fontVariant: ['tabular-nums'] },
+  searchWrap: {
+    alignItems: 'center',
+    gap: SPACE[2],
+    borderWidth: 1,
+    borderRadius: RADIUS.control,
+    paddingHorizontal: SPACE[3],
+    height: 40,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 0,
+  },
+  languageList: { gap: SPACE[2] },
+  langRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE[3],
+    borderWidth: 1,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: SPACE[3],
+    paddingVertical: SPACE[2] + 2,
+  },
+  langInfoCol: { flex: 1, gap: 2 },
+  langNative: { fontSize: 14, fontWeight: '600' },
+  langMeta: { fontSize: 12 },
+  langBadges: { alignItems: 'center', gap: SPACE[2] },
+  tagPill: {
+    borderWidth: 1,
+    borderRadius: RADIUS.control,
+    paddingHorizontal: SPACE[2],
+    paddingVertical: 2,
+  },
+  tagText: { fontFamily: MONO_FONT, fontSize: 10, fontWeight: '500' },
   settingRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACE[3],
   },
-  settingLabelWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: SPACE[3] },
+  settingLabelWrap: { flex: 1, alignItems: 'center', gap: SPACE[3] },
   settingTextCol: { flex: 1, gap: 2 },
   settingTitle: { fontSize: 14, fontWeight: '500' },
   settingSub: { fontSize: 12 },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE[2] },
+  chipWrap: { flexWrap: 'wrap', gap: SPACE[2] },
   langChip: {
     borderWidth: 1,
     borderRadius: RADIUS.control,
@@ -230,7 +433,6 @@ const styles = StyleSheet.create({
   langChipText: { fontSize: 13, fontWeight: '500' },
   emptyText: { fontSize: 13 },
   historyRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
@@ -244,7 +446,6 @@ const styles = StyleSheet.create({
   historyTime: { fontFamily: MONO_FONT, fontSize: 11, fontVariant: ['tabular-nums'] },
   dpdpText: { fontSize: 13, lineHeight: 19 },
   logoutBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACE[2],

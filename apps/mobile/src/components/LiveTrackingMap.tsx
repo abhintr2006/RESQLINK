@@ -1,25 +1,41 @@
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { Ambulance, Building2, Phone, ShieldAlert, XCircle } from 'lucide-react-native';
-import type { EmergencyAlert } from '@resqlink/shared/types';
+import { Ambulance, Building2, Phone, ShieldAlert, Volume2, XCircle } from 'lucide-react-native';
+import type { EmergencyAlert, LanguageCode } from '@resqlink/shared/types';
 import { MONO_FONT, RADIUS, SPACE, type ThemePalette } from '../theme/tokens';
+import { speakGuidance } from '../services/nativeAudio';
 import { openNativeEmergencyDialer } from '../services/nativeSmsFallback';
 
 interface LiveTrackingCardProps {
   alert: EmergencyAlert;
   palette: ThemePalette;
   onCancel: (alertId: string) => void;
+  t?: (key: string, fallback?: string) => string;
+  language?: LanguageCode;
+  isRtl?: boolean;
 }
 
 export const LiveTrackingCard: React.FC<LiveTrackingCardProps> = ({
   alert,
   palette,
   onCancel,
+  t = (_key, fallback) => fallback ?? '',
+  language = 'en',
+  isRtl = false,
 }) => {
   const waiting = alert.status === 'AWAITING_DISPATCH';
   const responder = waiting ? undefined : alert.assignedResponder;
   const hospital = alert.assignedHospital;
+  const rowDir = isRtl ? 'row-reverse' : 'row';
+  const textDirStyle = {
+    textAlign: (isRtl ? 'right' : 'left') as 'right' | 'left',
+    writingDirection: (isRtl ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
+  };
+  const speechText =
+    alert.aiTriage?.speechSummary?.[language] ||
+    alert.aiTriage?.speechSummary?.en ||
+    alert.aiTriage?.firstAidInstructions?.join('. ');
 
   const polylineCoords = [
     ...(responder
@@ -36,23 +52,23 @@ export const LiveTrackingCard: React.FC<LiveTrackingCardProps> = ({
         { backgroundColor: palette.surface, borderColor: palette.border },
       ]}
     >
-      <View style={styles.headerRow}>
-        <View style={styles.titleRow}>
+      <View style={[styles.headerRow, { flexDirection: rowDir }]}>
+        <View style={[styles.titleRow, { flexDirection: rowDir }]}>
           <ShieldAlert size={18} strokeWidth={1.75} color={palette.accent} />
           <View style={styles.infoBody}>
-            <Text style={[styles.title, { color: palette.textPrimary }]}>
-              SOS · #{alert.shortCode}
+            <Text style={[styles.title, textDirStyle, { color: palette.textPrimary }]}>
+              {t('mobile.active_dispatch', 'Active dispatch')} · #{alert.shortCode}
             </Text>
-            <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-              {waiting ? 'Awaiting hospital confirmation' : alert.status.replace(/_/g, ' ')}
+            <Text style={[styles.subtitle, textDirStyle, { color: palette.textMuted }]}>
+              {waiting ? t('sos.awaiting_dispatch', 'Awaiting hospital confirmation') : alert.status.replace(/_/g, ' ')}
             </Text>
           </View>
         </View>
 
         {!waiting && <View style={[styles.etaBox, { backgroundColor: palette.accentSoft, borderColor: palette.border }]}>
-          <Text style={[styles.etaLabel, { color: palette.accent }]}>ETA</Text>
+          <Text style={[styles.etaLabel, { color: palette.accent }]}>{t('mobile.eta', 'ETA')}</Text>
           <Text style={[styles.etaValue, { color: palette.accent }]}>
-            {alert.estimatedArrivalMinutes} min
+            {alert.estimatedArrivalMinutes} {t('track.minutes', 'min')}
           </Text>
         </View>}
       </View>
@@ -111,33 +127,35 @@ export const LiveTrackingCard: React.FC<LiveTrackingCardProps> = ({
       ) : null}
 
       {responder && (
-        <View style={[styles.infoRow, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}>
+        <View style={[styles.infoRow, { flexDirection: rowDir, backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}>
           <Ambulance size={18} strokeWidth={1.75} color={palette.textSecondary} />
           <View style={styles.infoBody}>
-            <Text style={[styles.infoTitle, { color: palette.textPrimary }]}>
+            <Text style={[styles.infoTitle, textDirStyle, { color: palette.textPrimary }]}>
               {responder.vehicleNumber} · {responder.name}
             </Text>
-            <Text style={[styles.infoMeta, { color: palette.textMuted }]}>
-              Driver: {responder.driverName}
+            <Text style={[styles.infoMeta, textDirStyle, { color: palette.textMuted }]}>
+              {t('mobile.driver', 'Driver')}: {responder.driverName}
             </Text>
           </View>
           <Pressable
             onPress={() => void openNativeEmergencyDialer(responder.contactNumber)}
-            style={[styles.callChip, { borderColor: palette.border, backgroundColor: palette.surface }]}
+            style={[styles.callChip, { flexDirection: rowDir, borderColor: palette.border, backgroundColor: palette.surface }]}
           >
             <Phone size={14} strokeWidth={1.75} color={palette.textPrimary} />
-            <Text style={[styles.callChipText, { color: palette.textPrimary }]}>Call</Text>
+            <Text style={[styles.callChipText, { color: palette.textPrimary }]}>
+              {t('mobile.call_action', 'Call')}
+            </Text>
           </Pressable>
         </View>
       )}
 
       {hospital && (
-        <View style={[styles.infoRow, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}>
+        <View style={[styles.infoRow, { flexDirection: rowDir, backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}>
           <Building2 size={18} strokeWidth={1.75} color={palette.textSecondary} />
           <View style={styles.infoBody}>
-            <Text style={[styles.infoTitle, { color: palette.textPrimary }]}>{hospital.name}</Text>
-            <Text style={[styles.infoMeta, { color: palette.textMuted }]}>
-              Level {hospital.traumaLevel} trauma · {hospital.icuBedsAvailable} ICU beds free
+            <Text style={[styles.infoTitle, textDirStyle, { color: palette.textPrimary }]}>{hospital.name}</Text>
+            <Text style={[styles.infoMeta, textDirStyle, { color: palette.textMuted }]}>
+              {t('hospital.trauma_level', 'Trauma level')} {hospital.traumaLevel} · {hospital.icuBedsAvailable} {t('hospital.icu_beds', 'ICU beds')}
             </Text>
           </View>
         </View>
@@ -145,11 +163,24 @@ export const LiveTrackingCard: React.FC<LiveTrackingCardProps> = ({
 
       {alert.aiTriage?.firstAidInstructions?.length > 0 && (
         <View style={[styles.firstAidBox, { borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-            Immediate first-aid steps
-          </Text>
+          <View style={[styles.headerRow, { flexDirection: rowDir }]}>
+            <Text style={[styles.sectionTitle, textDirStyle, { color: palette.textPrimary }]}>
+              {t('mobile.immediate_first_aid', 'Immediate first-aid steps')}
+            </Text>
+            {Boolean(speechText) && (
+              <Pressable
+                onPress={() => speakGuidance(speechText, language)}
+                style={[styles.callChip, { flexDirection: rowDir, borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
+              >
+                <Volume2 size={14} strokeWidth={1.75} color={palette.textPrimary} />
+                <Text style={[styles.callChipText, { color: palette.textPrimary }]}>
+                  {t('sim.voice_guidance', 'Voice')}
+                </Text>
+              </Pressable>
+            )}
+          </View>
           {alert.aiTriage.firstAidInstructions.slice(0, 4).map((step, idx) => (
-            <Text key={idx} style={[styles.firstAidItem, { color: palette.textSecondary }]}>
+            <Text key={idx} style={[styles.firstAidItem, textDirStyle, { color: palette.textSecondary }]}>
               {idx + 1}. {step}
             </Text>
           ))}
@@ -158,10 +189,12 @@ export const LiveTrackingCard: React.FC<LiveTrackingCardProps> = ({
 
       <Pressable
         onPress={() => onCancel(alert.id)}
-        style={[styles.cancelBtn, { borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
+        style={[styles.cancelBtn, { flexDirection: rowDir, borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
       >
         <XCircle size={16} strokeWidth={1.75} color={palette.textSecondary} />
-        <Text style={[styles.cancelText, { color: palette.textSecondary }]}>Cancel SOS request</Text>
+        <Text style={[styles.cancelText, { color: palette.textSecondary }]}>
+          {t('mobile.cancel_sos_request', 'Cancel SOS request')}
+        </Text>
       </Pressable>
     </View>
   );

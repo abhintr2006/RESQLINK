@@ -4,6 +4,9 @@ export {
   POPULAR_INDIAN_LANGUAGES,
   LANGUAGE_MAP,
   ALL_LANGUAGE_CODES,
+  RTL_LANGUAGE_CODES,
+  LOW_RESOURCE_REVIEW_LANGUAGES,
+  isRtlLanguage,
   getLanguageLabel,
   getLanguageShortLabel,
 } from './languages';

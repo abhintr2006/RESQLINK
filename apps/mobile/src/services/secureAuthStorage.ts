@@ -3,7 +3,9 @@ import * as SecureStore from 'expo-secure-store';
 import type { TokenStorage } from '@resqlink/shared/services/apiClient';
 
 const TOKEN_KEY = 'resqlink_access_token';
+const LANGUAGE_KEY = 'resqlink_language';
 let memoryFallback: string | null = null;
+let memoryLanguageFallback: string | null = null;
 
 /**
  * Encrypted JWT token persistence backed by Android Keystore / iOS Keychain.
@@ -53,6 +55,42 @@ export const secureAuthStorage: TokenStorage = {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
     } catch {
       // Ignore secure store errors if key is already absent.
+    }
+  },
+};
+
+/**
+ * Persist the citizen's selected scheduled language across app restarts.
+ */
+export const languagePreferenceStorage = {
+  async get(): Promise<string | null> {
+    if (Platform.OS === 'web') {
+      try {
+        return window.localStorage.getItem(LANGUAGE_KEY);
+      } catch {
+        return memoryLanguageFallback;
+      }
+    }
+    try {
+      return await SecureStore.getItemAsync(LANGUAGE_KEY);
+    } catch {
+      return memoryLanguageFallback;
+    }
+  },
+  async set(code: string): Promise<void> {
+    memoryLanguageFallback = code;
+    if (Platform.OS === 'web') {
+      try {
+        window.localStorage.setItem(LANGUAGE_KEY, code);
+      } catch {
+        // Keep in-memory fallback when web storage is unavailable.
+      }
+      return;
+    }
+    try {
+      await SecureStore.setItemAsync(LANGUAGE_KEY, code);
+    } catch {
+      // Ignore secure store persistence failures gracefully.
     }
   },
 };

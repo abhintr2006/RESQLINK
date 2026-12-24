@@ -15,7 +15,13 @@ import { openNativeEmergencyDialer } from '../../src/services/nativeSmsFallback'
 import { MONO_FONT, RADIUS, SPACE } from '../../src/theme/tokens';
 
 export default function HealthCardScreen() {
-  const { palette, patientProfile, updatePatientProfile } = useResqLinkMobile();
+  const { palette, patientProfile, updatePatientProfile, t, isRtl } = useResqLinkMobile();
+
+  const rowDir = isRtl ? 'row-reverse' : 'row';
+  const textDirStyle = {
+    textAlign: (isRtl ? 'right' : 'left') as 'right' | 'left',
+    writingDirection: (isRtl ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
+  };
 
   const [isEditing, setIsEditing] = useState(false);
   const [bloodGroup, setBloodGroup] = useState(patientProfile.bloodGroup);
@@ -53,11 +59,13 @@ export default function HealthCardScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.bg }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.headerRow}>
+        <View style={[styles.headerRow, { flexDirection: rowDir }]}>
           <View>
-            <Text style={[styles.pageTitle, { color: palette.textPrimary }]}>ABHA health card</Text>
-            <Text style={[styles.pageSub, { color: palette.textMuted }]}>
-              Your medical details
+            <Text style={[styles.pageTitle, textDirStyle, { color: palette.textPrimary }]}>
+              {t('mobile.abha_health_card', 'ABHA health card')}
+            </Text>
+            <Text style={[styles.pageSub, textDirStyle, { color: palette.textMuted }]}>
+              {t('mobile.abha_subtitle', 'Shared with ambulance and ER trauma bay on SOS')}
             </Text>
           </View>
 
@@ -73,19 +81,23 @@ export default function HealthCardScreen() {
                 setIsEditing(true);
               }
             }}
-            style={[styles.editBtn, { borderColor: palette.border, backgroundColor: palette.surface }]}
+            style={[styles.editBtn, { flexDirection: rowDir, borderColor: palette.border, backgroundColor: palette.surface }]}
           >
             {saving ? (
               <ActivityIndicator size="small" color={palette.accent} />
             ) : isEditing ? (
               <>
                 <Save size={14} strokeWidth={1.75} color={palette.accent} />
-                <Text style={[styles.editBtnText, { color: palette.accent }]}>Save</Text>
+                <Text style={[styles.editBtnText, { color: palette.accent }]}>
+                  {t('common.save', 'Save')}
+                </Text>
               </>
             ) : (
               <>
                 <Edit3 size={14} strokeWidth={1.75} color={palette.textSecondary} />
-                <Text style={[styles.editBtnText, { color: palette.textSecondary }]}>Edit</Text>
+                <Text style={[styles.editBtnText, { color: palette.textSecondary }]}>
+                  {t('mobile.edit', 'Edit')}
+                </Text>
               </>
             )}
           </Pressable>
@@ -99,97 +111,113 @@ export default function HealthCardScreen() {
 
         {/* Identity card */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <View style={styles.idRow}>
+          <View style={[styles.idRow, { flexDirection: rowDir }]}>
             <CreditCard size={18} strokeWidth={1.75} color={palette.textSecondary} />
             <View style={styles.idBody}>
-              <Text style={[styles.patientName, { color: palette.textPrimary }]}>
+              <Text style={[styles.patientName, textDirStyle, { color: palette.textPrimary }]}>
                 {patientProfile.name}
               </Text>
-              <Text style={[styles.abhaText, { color: palette.textMuted }]}>
-                ABHA · {patientProfile.abhaId || 'Not linked'}
+              <Text style={[styles.abhaText, textDirStyle, { color: palette.textMuted }]}>
+                ABHA · {patientProfile.abhaId || '—'}
               </Text>
             </View>
             <View style={[styles.bloodBadge, { backgroundColor: palette.accentSoft, borderColor: palette.border }]}>
               <Text style={[styles.bloodText, { color: palette.accent }]}>
-                {patientProfile.bloodGroup || 'Unknown'}
+                {patientProfile.bloodGroup || '—'}
               </Text>
             </View>
           </View>
 
           <View style={[styles.metaGrid, { borderTopColor: palette.border }]}>
-            <Text style={[styles.metaItem, { color: palette.textSecondary }]}>
-              Age {patientProfile.age ?? 'unknown'} · {patientProfile.gender ?? 'Gender not recorded'}
+            <Text style={[styles.metaItem, textDirStyle, { color: palette.textSecondary }]}>
+              {patientProfile.age ?? '—'} · {patientProfile.gender ?? '—'}
             </Text>
-            <Text style={[styles.metaItem, { color: palette.textSecondary }]}>
-              Organ donor: {patientProfile.organDonor ? 'Yes' : 'No'}
+            <Text style={[styles.metaItem, textDirStyle, { color: palette.textSecondary }]}>
+              {t('mobile.organ_donor', 'Organ donor')}: {patientProfile.organDonor ? t('mobile.yes', 'Yes') : t('mobile.no', 'No')}
             </Text>
           </View>
         </View>
 
         {/* Clinical details */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <View style={styles.sectionHeader}>
+          <View style={[styles.sectionHeader, { flexDirection: rowDir }]}>
             <HeartPulse size={16} strokeWidth={1.75} color={palette.accent} />
-            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Clinical triage profile</Text>
+            <Text style={[styles.sectionTitle, textDirStyle, { color: palette.textPrimary }]}>
+              {t('mobile.clinical_triage_profile', 'Clinical triage profile')}
+            </Text>
           </View>
 
           {isEditing ? (
             <View style={styles.editFields}>
               <View style={styles.field}>
-                <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>Blood group</Text>
+                <Text style={[styles.fieldLabel, textDirStyle, { color: palette.textSecondary }]}>
+                  {t('patient.blood_group', 'Blood Group')}
+                </Text>
                 <TextInput
                   value={bloodGroup}
                   onChangeText={setBloodGroup}
-                  style={[styles.input, { borderColor: palette.border, backgroundColor: palette.surfaceAlt, color: palette.textPrimary }]}
+                  style={[styles.input, textDirStyle, { borderColor: palette.border, backgroundColor: palette.surfaceAlt, color: palette.textPrimary }]}
                 />
               </View>
               <View style={styles.field}>
-                <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>Allergies (comma separated)</Text>
+                <Text style={[styles.fieldLabel, textDirStyle, { color: palette.textSecondary }]}>
+                  {t('patient.allergies', 'Allergies')}
+                </Text>
                 <TextInput
                   value={allergiesText}
                   onChangeText={setAllergiesText}
-                  style={[styles.input, { borderColor: palette.border, backgroundColor: palette.surfaceAlt, color: palette.textPrimary }]}
+                  style={[styles.input, textDirStyle, { borderColor: palette.border, backgroundColor: palette.surfaceAlt, color: palette.textPrimary }]}
                 />
               </View>
               <View style={styles.field}>
-                <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>Chronic conditions</Text>
+                <Text style={[styles.fieldLabel, textDirStyle, { color: palette.textSecondary }]}>
+                  {t('mobile.chronic_conditions', 'Chronic conditions')}
+                </Text>
                 <TextInput
                   value={conditionsText}
                   onChangeText={setConditionsText}
-                  style={[styles.input, { borderColor: palette.border, backgroundColor: palette.surfaceAlt, color: palette.textPrimary }]}
+                  style={[styles.input, textDirStyle, { borderColor: palette.border, backgroundColor: palette.surfaceAlt, color: palette.textPrimary }]}
                 />
               </View>
               <View style={styles.field}>
-                <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>Current medications</Text>
+                <Text style={[styles.fieldLabel, textDirStyle, { color: palette.textSecondary }]}>
+                  {t('mobile.current_medications', 'Current medications')}
+                </Text>
                 <TextInput
                   value={medsText}
                   onChangeText={setMedsText}
-                  style={[styles.input, { borderColor: palette.border, backgroundColor: palette.surfaceAlt, color: palette.textPrimary }]}
+                  style={[styles.input, textDirStyle, { borderColor: palette.border, backgroundColor: palette.surfaceAlt, color: palette.textPrimary }]}
                 />
               </View>
             </View>
           ) : (
             <View style={styles.detailStack}>
               <View style={styles.detailBlock}>
-                <Text style={[styles.detailLabel, { color: palette.textMuted }]}>Allergies</Text>
-                <Text style={[styles.detailValue, { color: palette.textPrimary }]}>
-                  {patientProfile.allergies.length ? patientProfile.allergies.join(', ') : 'None recorded'}
+                <Text style={[styles.detailLabel, textDirStyle, { color: palette.textMuted }]}>
+                  {t('patient.allergies', 'Allergies')}
+                </Text>
+                <Text style={[styles.detailValue, textDirStyle, { color: palette.textPrimary }]}>
+                  {patientProfile.allergies.length ? patientProfile.allergies.join(', ') : t('mobile.none_recorded', 'None recorded')}
                 </Text>
               </View>
               <View style={styles.detailBlock}>
-                <Text style={[styles.detailLabel, { color: palette.textMuted }]}>Chronic conditions</Text>
-                <Text style={[styles.detailValue, { color: palette.textPrimary }]}>
+                <Text style={[styles.detailLabel, textDirStyle, { color: palette.textMuted }]}>
+                  {t('mobile.chronic_conditions', 'Chronic conditions')}
+                </Text>
+                <Text style={[styles.detailValue, textDirStyle, { color: palette.textPrimary }]}>
                   {patientProfile.chronicConditions.length
                     ? patientProfile.chronicConditions.join(', ')
-                    : 'None recorded'}
+                    : t('mobile.none_recorded', 'None recorded')}
                 </Text>
               </View>
               <View style={styles.detailBlock}>
-                <Text style={[styles.detailLabel, { color: palette.textMuted }]}>Current medications</Text>
-                <Text style={[styles.detailValue, { color: palette.textPrimary }]}>
+                <Text style={[styles.detailLabel, textDirStyle, { color: palette.textMuted }]}>
+                  {t('mobile.current_medications', 'Current medications')}
+                </Text>
+                <Text style={[styles.detailValue, textDirStyle, { color: palette.textPrimary }]}>
                   {patientProfile.currentMedications.length
                     ? patientProfile.currentMedications.join(', ')
-                    : 'None recorded'}
+                    : t('mobile.none_recorded', 'None recorded')}
                 </Text>
               </View>
             </View>
@@ -198,27 +226,33 @@ export default function HealthCardScreen() {
 
         {/* Emergency Contacts */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Emergency contacts</Text>
+          <Text style={[styles.sectionTitle, textDirStyle, { color: palette.textPrimary }]}>
+            {t('patient.emergency_contacts', 'Emergency Contacts')}
+          </Text>
           {!patientProfile.emergencyContacts.length && (
-            <Text style={[styles.contactMeta, { color: palette.textMuted }]}>No contacts added</Text>
+            <Text style={[styles.contactMeta, textDirStyle, { color: palette.textMuted }]}>
+              {t('mobile.none_recorded', 'None recorded')}
+            </Text>
           )}
           {patientProfile.emergencyContacts.map((contact) => (
             <View
               key={contact.id}
-              style={[styles.contactRow, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}
+              style={[styles.contactRow, { flexDirection: rowDir, backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}
             >
               <View style={styles.contactBody}>
-                <Text style={[styles.contactName, { color: palette.textPrimary }]}>{contact.name}</Text>
-                <Text style={[styles.contactMeta, { color: palette.textMuted }]}>
+                <Text style={[styles.contactName, textDirStyle, { color: palette.textPrimary }]}>{contact.name}</Text>
+                <Text style={[styles.contactMeta, textDirStyle, { color: palette.textMuted }]}>
                   {contact.relation} · {contact.phone}
                 </Text>
               </View>
               <Pressable
                 onPress={() => void openNativeEmergencyDialer(contact.phone)}
-                style={[styles.callBtn, { borderColor: palette.border, backgroundColor: palette.surface }]}
+                style={[styles.callBtn, { flexDirection: rowDir, borderColor: palette.border, backgroundColor: palette.surface }]}
               >
                 <Phone size={14} strokeWidth={1.75} color={palette.textPrimary} />
-                <Text style={[styles.callBtnText, { color: palette.textPrimary }]}>Call</Text>
+                <Text style={[styles.callBtnText, { color: palette.textPrimary }]}>
+                  {t('mobile.call_action', 'Call')}
+                </Text>
               </Pressable>
             </View>
           ))}

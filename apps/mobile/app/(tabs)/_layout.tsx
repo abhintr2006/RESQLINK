@@ -4,7 +4,7 @@ import { AlertOctagon, Building2, Clock, CreditCard } from 'lucide-react-native'
 import { useResqLinkMobile } from '../../src/context/ResqLinkMobileContext';
 
 export default function CitizenTabsLayout() {
-  const { isAuthenticated, authLoading, palette, t } = useResqLinkMobile();
+  const { isAuthenticated, authLoading, isRtl, palette, t } = useResqLinkMobile();
 
   if (!authLoading && !isAuthenticated) {
     return <Redirect href="/(auth)/login" />;
@@ -27,6 +27,7 @@ export default function CitizenTabsLayout() {
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '500',
+          writingDirection: isRtl ? 'rtl' : 'ltr',
         },
       }}
     >

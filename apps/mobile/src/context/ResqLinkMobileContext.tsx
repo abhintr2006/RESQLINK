@@ -6,6 +6,7 @@ import {
   BENGALURU_PRESET_LOCATIONS,
   INITIAL_RESPONDERS,
 } from '@resqlink/shared';
+import { isRtlLanguage } from '@resqlink/shared/i18n/languages';
 import { t as translateKey } from '@resqlink/shared/i18n/translations';
 import { ResqLinkWebSocket, updateAlertHistory } from '@resqlink/shared/services/wsClient';
 import type { AuthUser, SignupPayload } from '@resqlink/shared/services/apiClient';
@@ -22,7 +23,7 @@ import type {
   Responder,
 } from '@resqlink/shared/types';
 import { getMobileWsUrl, mobileApi } from '../services/api';
-import { secureAuthStorage } from '../services/secureAuthStorage';
+import { languagePreferenceStorage, secureAuthStorage } from '../services/secureAuthStorage';
 import { acquireDualSampleLocationLock, type NativeLocationAcquisitionResult } from '../services/nativeLocation';
 import { launchNativeSmsFallback, openNativeEmergencyDialer } from '../services/nativeSmsFallback';
 import { speakGuidance, stopSpeaking, triggerEmergencyHaptic, triggerSuccessHaptic } from '../services/nativeAudio';
@@ -53,6 +54,7 @@ interface ResqLinkMobileContextValue {
   isOnline: boolean;
 
   language: LanguageCode;
+  isRtl: boolean;
   setLanguage: (lang: LanguageCode) => void;
   t: (key: string, fallback?: string) => string;
 
@@ -115,8 +117,12 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
   const palette = assistiveHighContrast ? HIGH_CONTRAST_PALETTE : LIGHT_PALETTE;
 
   const setLanguage = useCallback((next: LanguageCode) => {
-    setLanguageState(ALL_LANGUAGE_CODES.includes(next) ? next : 'en');
+    const resolved = ALL_LANGUAGE_CODES.includes(next) ? next : 'en';
+    setLanguageState(resolved);
+    void languagePreferenceStorage.set(resolved);
   }, []);
+
+  const isRtl = isRtlLanguage(language);
 
   const t = useCallback(
     (key: string, fallback?: string) => translateKey(key, language, fallback),
@@ -179,11 +185,15 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
     return () => unsubscribe();
   }, []);
 
-  // Auth restore on launch
+  // Auth & persisted language restore on launch
   useEffect(() => {
     let active = true;
     (async () => {
       try {
+        const savedLang = await languagePreferenceStorage.get();
+        if (active && savedLang && ALL_LANGUAGE_CODES.includes(savedLang as LanguageCode)) {
+          setLanguageState(savedLang as LanguageCode);
+        }
         const hasToken = await secureAuthStorage.hasToken();
         if (!hasToken) {
           if (active) setAuthLoading(false);
@@ -393,6 +403,7 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
       setManualNetworkTier,
       isOnline,
       language,
+      isRtl,
       setLanguage,
       t,
       assistiveHighContrast,
@@ -422,6 +433,7 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
       isAcquiringLocation,
       isDispatching,
       isOnline,
+      isRtl,
       language,
       lastDispatchNotice,
       locationLockState,

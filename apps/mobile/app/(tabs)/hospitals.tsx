@@ -9,8 +9,14 @@ import { openNativeEmergencyDialer } from '../../src/services/nativeSmsFallback'
 import { MONO_FONT, RADIUS, SPACE } from '../../src/theme/tokens';
 
 export default function HospitalsScreen() {
-  const { palette, hospitals, currentLocation, selectedPreset } = useResqLinkMobile();
+  const { palette, hospitals, currentLocation, selectedPreset, t, isRtl } = useResqLinkMobile();
   const [showMap, setShowMap] = useState(false);
+
+  const rowDir = isRtl ? 'row-reverse' : 'row';
+  const textDirStyle = {
+    textAlign: (isRtl ? 'right' : 'left') as 'right' | 'left',
+    writingDirection: (isRtl ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
+  };
 
   const origin = useMemo(
     () =>
@@ -49,22 +55,24 @@ export default function HospitalsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.bg }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.headerRow}>
+        <View style={[styles.headerRow, { flexDirection: rowDir }]}>
           <View>
-            <Text style={[styles.pageTitle, { color: palette.textPrimary }]}>Nearby ER & ICU</Text>
-            <Text style={[styles.pageSub, { color: palette.textMuted }]}>
-              Sorted by distance from your location
+            <Text style={[styles.pageTitle, textDirStyle, { color: palette.textPrimary }]}>
+              {t('mobile.nearby_er_icu', 'Nearby ER & ICU')}
+            </Text>
+            <Text style={[styles.pageSub, textDirStyle, { color: palette.textMuted }]}>
+              {t('mobile.sorted_by_distance', 'Sorted by distance from your location')}
             </Text>
           </View>
 
           {Platform.OS !== 'web' && (
             <Pressable
               onPress={() => setShowMap((v) => !v)}
-              style={[styles.mapToggleBtn, { borderColor: palette.border, backgroundColor: palette.surface }]}
+              style={[styles.mapToggleBtn, { flexDirection: rowDir, borderColor: palette.border, backgroundColor: palette.surface }]}
             >
               <MapIcon size={14} strokeWidth={1.75} color={palette.textSecondary} />
               <Text style={[styles.mapToggleText, { color: palette.textSecondary }]}>
-                {showMap ? 'List' : 'Map'}
+                {showMap ? t('mobile.list_view', 'List') : t('mobile.map_view', 'Map')}
               </Text>
             </Pressable>
           )}
@@ -104,14 +112,14 @@ export default function HospitalsScreen() {
             key={hospital.id}
             style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}
           >
-            <View style={styles.cardTop}>
+            <View style={[styles.cardTop, { flexDirection: rowDir }]}>
               <Building2 size={18} strokeWidth={1.75} color={palette.textSecondary} />
               <View style={styles.cardTitleWrap}>
-                <Text style={[styles.hospitalName, { color: palette.textPrimary }]}>
+                <Text style={[styles.hospitalName, textDirStyle, { color: palette.textPrimary }]}>
                   {hospital.name}
                 </Text>
-                <Text style={[styles.hospitalArea, { color: palette.textMuted }]}>
-                  {hospital.area} · Level {hospital.traumaLevel} trauma
+                <Text style={[styles.hospitalArea, textDirStyle, { color: palette.textMuted }]}>
+                  {hospital.area} · {t('hospital.trauma_level', 'Trauma level')} {hospital.traumaLevel}
                 </Text>
               </View>
               <Text style={[styles.distanceText, { color: palette.textPrimary }]}>
@@ -119,10 +127,10 @@ export default function HospitalsScreen() {
               </Text>
             </View>
 
-            <View style={styles.metricsRow}>
+            <View style={[styles.metricsRow, { flexDirection: rowDir }]}>
               <View style={[styles.metricPill, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}>
                 <Text style={[styles.metricText, { color: palette.textPrimary }]}>
-                  {hospital.icuBedsAvailable} ICU beds
+                  {hospital.icuBedsAvailable} {t('hospital.icu_beds', 'ICU beds')}
                 </Text>
               </View>
               <View
@@ -140,26 +148,30 @@ export default function HospitalsScreen() {
                     { color: hospital.oxygenAvailable ? palette.ready : palette.amber },
                   ]}
                 >
-                  {hospital.oxygenAvailable ? 'Oxygen ready' : 'Limited O2'}
+                  {hospital.oxygenAvailable ? t('mobile.oxygen_ready', 'Oxygen ready') : t('mobile.limited_o2', 'Limited O2')}
                 </Text>
               </View>
             </View>
 
-            <View style={styles.actionRow}>
+            <View style={[styles.actionRow, { flexDirection: rowDir }]}>
               <Pressable
                 onPress={() => void openNativeEmergencyDialer(hospital.contactNumber)}
-                style={[styles.actionBtn, { borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
+                style={[styles.actionBtn, { flexDirection: rowDir, borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
               >
                 <Phone size={14} strokeWidth={1.75} color={palette.textPrimary} />
-                <Text style={[styles.actionText, { color: palette.textPrimary }]}>Call ER</Text>
+                <Text style={[styles.actionText, { color: palette.textPrimary }]}>
+                  {t('mobile.call_er', 'Call ER')}
+                </Text>
               </Pressable>
 
               <Pressable
                 onPress={() => openDirections(hospital.latitude, hospital.longitude, hospital.name)}
-                style={[styles.actionBtn, { borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
+                style={[styles.actionBtn, { flexDirection: rowDir, borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
               >
                 <Navigation size={14} strokeWidth={1.75} color={palette.textPrimary} />
-                <Text style={[styles.actionText, { color: palette.textPrimary }]}>Directions</Text>
+                <Text style={[styles.actionText, { color: palette.textPrimary }]}>
+                  {t('mobile.directions', 'Directions')}
+                </Text>
               </Pressable>
             </View>
           </View>
