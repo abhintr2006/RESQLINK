@@ -263,8 +263,8 @@ All published builds are available on the [GitHub Releases](https://github.com/a
 | [v0.1.0 - RESQLINK: AI-Powered Citizen Emergency Assistance & Dispatch Platform](https://github.com/abhintr2006/RESQLINK/releases/tag/v.0.1.0) | `v.0.1.0` | Latest | Full-stack web, FastAPI backend, and Docker platform release |
 
 ### Android Pre-Release Notes (`v0.2.0-dev.2`)
-- **APK Download:** [`resqlink-citizen-v0.2.0-dev.2-android.apk`](https://github.com/abhintr2006/RESQLINK/releases/download/v0.2.0-dev.2/resqlink-citizen-v0.2.0-dev.2-android.apk) (54,660,359 bytes)
-- **SHA-256 Checksum:** `859fbddf26b944fa0f852fe4b039ffe373931bb4aa780591832ec5db3cac8cef`
+- **APK Download:** [`resqlink-citizen-v0.2.0-dev.2-android.apk`](https://github.com/abhintr2006/RESQLINK/releases/download/v0.2.0-dev.2/resqlink-citizen-v0.2.0-dev.2-android.apk) (62,720,574 bytes)
+- **SHA-256 Checksum:** `b839ef1a97eab0ba322102bac8634b1ac140767a5a5cc6bc734e19eb9c1c0e59`
 - **Scope & Signing:** Citizen Lifeline mobile app (`com.resqlink.citizen`, `@resqlink/mobile`) adding all 22 Indian scheduled languages + English, searchable language selector with `expo-secure-store` persistence, RTL layout support (`ur`, `sd`, `ks`), and 23-language dispatch voice summaries. Signed with the Android debug keystore for development testing only. On the Sign-In screen, open **Configure local backend URL** to point to your running FastAPI server. iOS build and testing remain deferred in [TODO.md](TODO.md).
 
 ---

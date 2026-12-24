@@ -54,6 +54,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     './plugins/withWindowsShortCxxPaths',
+    './plugins/withAndroidReleaseFixes',
   ],
   experiments: {
     typedRoutes: true,
