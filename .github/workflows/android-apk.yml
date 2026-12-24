@@ -1,0 +1,107 @@
+name: Android APK Build
+
+on:
+  push:
+    tags:
+      - "v*-dev*"
+      - "mobile-v*"
+  workflow_dispatch:
+    inputs:
+      publish_prerelease:
+        description: "Publish a GitHub Pre-Release (requires tag or creates mobile-dev build)"
+        type: boolean
+        default: false
+      release_tag:
+        description: "Optional pre-release tag name (e.g. v0.2.0-dev.2) when publishing"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build Android Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: latest
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run shared & mobile checks
+        run: |
+          pnpm --filter @resqlink/shared run typecheck
+          pnpm --filter @resqlink/mobile run typecheck
+          pnpm --filter @resqlink/mobile test
+
+      - name: Generate Android project (Expo prebuild)
+        working-directory: apps/mobile
+        env:
+          CI: "1"
+        run: npx expo prebuild --platform android
+
+      - name: Build Android Release APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+
+      - name: Package APK and SHA-256 checksum
+        id: package
+        shell: bash
+        run: |
+          mkdir -p release-artifacts
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && -n "${{ inputs.release_tag }}" ]]; then
+            TAG_NAME="${{ inputs.release_tag }}"
+          fi
+          SAFE_TAG="${TAG_NAME//\//-}"
+          APK_NAME="resqlink-citizen-${SAFE_TAG}-android.apk"
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "release-artifacts/${APK_NAME}"
+          (cd release-artifacts && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256")
+          echo "apk_name=${APK_NAME}" >> "${GITHUB_OUTPUT}"
+          echo "tag_name=${SAFE_TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.apk_name }}
+          path: release-artifacts/*
+          retention-days: 30
+
+      - name: Create or update GitHub Pre-Release
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.publish_prerelease && inputs.release_tag != '')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.package.outputs.tag_name }}"
+          APK_NAME="${{ steps.package.outputs.apk_name }}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "release-artifacts/${APK_NAME}" "release-artifacts/${APK_NAME}.sha256" --clobber
+          else
+            gh release create "${TAG}" "release-artifacts/${APK_NAME}" "release-artifacts/${APK_NAME}.sha256" \
+              --prerelease \
+              --title "${TAG} - RESQLINK Citizen Lifeline (Android Pre-Release)" \
+              --notes "Automated Android development pre-release APK built on Ubuntu CI (arm64-v8a, armeabi-v7a). Development debug keystore signature; iOS build/testing remains deferred per TODO.md."
+          fi

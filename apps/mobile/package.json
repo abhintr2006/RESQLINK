@@ -32,7 +32,9 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo run:android",
+    "android": "node scripts/run-android.mjs run",
+    "prebuild:android": "node scripts/run-android.mjs prebuild",
+    "build:apk": "node scripts/run-android.mjs apk",
     "ios": "expo run:ios",
     "web": "expo start --web",
     "test": "node --test tests/sos.test.mjs",

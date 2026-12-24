@@ -53,6 +53,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           'RESQLINK uses your GPS coordinates during an SOS request to verify location lock and dispatch the nearest ambulance.',
       },
     ],
+    './plugins/withWindowsShortCxxPaths',
   ],
   experiments: {
     typedRoutes: true,
