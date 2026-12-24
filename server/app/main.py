@@ -105,8 +105,8 @@ def create_app() -> FastAPI:
     application.include_router(ws.router, prefix="/api")
 
     # ── Health & Keep-Alive Monitoring ────────────────────────────────────────
-    @application.get("/api/health", tags=["health"])
-    @application.get("/health", tags=["health"])
+    @application.api_route("/api/health", methods=["GET", "HEAD"], tags=["health"])
+    @application.api_route("/health", methods=["GET", "HEAD"], tags=["health"])
     async def health(response: Response) -> dict:
         db_healthy, db_detail = await check_database_health()
         status = "ok" if db_healthy else "degraded"

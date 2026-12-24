@@ -1,10 +1,11 @@
+import asyncio
 import json
 import time
 from unittest.mock import AsyncMock, Mock
 
+import anyio
 import pytest
 from fastapi import WebSocket
-from fastapi.testclient import TestClient
 from httpx import AsyncClient
 
 from app.core.deps import authenticate_token
@@ -108,8 +109,44 @@ async def test_invalid_socket_never_receives_events():
 
 
 async def test_websocket_handshake(patient_token: str):
-    client = TestClient(create_app())
-    with client.websocket_connect("/api/ws") as socket:
-        socket.send_text(patient_token)
-        assert socket.receive_json() == {"event": "ready"}
-        socket.send_text("ping")
+    app = create_app()
+    to_app_send, to_app_recv = anyio.create_memory_object_stream(8)
+    from_app_send, from_app_recv = anyio.create_memory_object_stream(8)
+
+    scope = {
+        "type": "websocket",
+        "asgi": {"version": "3.0", "spec_version": "2.3"},
+        "http_version": "1.1",
+        "scheme": "ws",
+        "path": "/api/ws",
+        "raw_path": b"/api/ws",
+        "root_path": "",
+        "query_string": b"",
+        "headers": [],
+        "client": ("127.0.0.1", 0),
+        "server": ("testserver", 80),
+        "subprotocols": [],
+    }
+
+    await to_app_send.send({"type": "websocket.connect"})
+
+    async def run_asgi():
+        await app(scope, to_app_recv.receive, from_app_send.send)
+
+    task = asyncio.create_task(run_asgi())
+    try:
+        accept_msg = await from_app_recv.receive()
+        assert accept_msg["type"] == "websocket.accept"
+        await to_app_send.send({"type": "websocket.receive", "text": patient_token})
+        ready_msg = await from_app_recv.receive()
+        assert json.loads(ready_msg["text"]) == {"event": "ready"}
+        await to_app_send.send({"type": "websocket.receive", "text": "ping"})
+        await to_app_send.send({"type": "websocket.disconnect", "code": 1000})
+        await asyncio.wait_for(task, timeout=2.0)
+    finally:
+        if not task.done():
+            task.cancel()
+        await to_app_send.aclose()
+        await to_app_recv.aclose()
+        await from_app_send.aclose()
+        await from_app_recv.aclose()

@@ -1,0 +1,28 @@
+name: Backend Keep-Alive Ping
+
+on:
+  schedule:
+    # Ping every 10 minutes from outside Render to prevent free-tier 15-min idle sleep
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    name: Wake and verify backend health
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Ping backend health endpoint
+        shell: bash
+        env:
+          TARGET_URL: ${{ vars.BACKEND_HEALTH_URL || 'https://resqlink-backend.onrender.com/api/health' }}
+        run: |
+          echo "Checking ${TARGET_URL}"
+          HTTP_CODE=$(curl -sS -o /tmp/health.json -w "%{http_code}" --max-time 60 "${TARGET_URL}" || echo "000")
+          echo "HTTP status: ${HTTP_CODE}"
+          cat /tmp/health.json || true
+          echo ""
+          if [ "${HTTP_CODE}" != "200" ]; then
+            echo "::warning::Backend health ping returned ${HTTP_CODE} (service may be asleep or unreachable)."
+          fi

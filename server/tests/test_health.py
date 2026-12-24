@@ -36,6 +36,13 @@ async def test_health_root_endpoint(client: AsyncClient):
 
 
 @pytest.mark.asyncio
+async def test_health_head_endpoints(client: AsyncClient):
+    for path in ("/api/health", "/health"):
+        resp = await client.head(path)
+        assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
 async def test_check_database_health():
     is_healthy, detail = await check_database_health()
     assert is_healthy is True

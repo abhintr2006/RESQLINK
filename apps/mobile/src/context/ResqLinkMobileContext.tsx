@@ -22,7 +22,7 @@ import type {
   PresetLocation,
   Responder,
 } from '@resqlink/shared/types';
-import { getMobileWsUrl, mobileApi } from '../services/api';
+import { getMobileApiBaseUrl, getMobileWsUrl, mobileApi } from '../services/api';
 import { languagePreferenceStorage, secureAuthStorage } from '../services/secureAuthStorage';
 import { acquireDualSampleLocationLock, type NativeLocationAcquisitionResult } from '../services/nativeLocation';
 import { launchNativeSmsFallback, openNativeEmergencyDialer } from '../services/nativeSmsFallback';
@@ -196,6 +196,8 @@ export const ResqLinkMobileProvider: React.FC<{ children: React.ReactNode }> = (
         }
         const hasToken = await secureAuthStorage.hasToken();
         if (!hasToken) {
+          // Warm up the hosted backend while the user completes sign-in.
+          void fetch(`${getMobileApiBaseUrl()}/health`).catch(() => undefined);
           if (active) setAuthLoading(false);
           return;
         }

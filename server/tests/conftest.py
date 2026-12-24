@@ -41,7 +41,7 @@ _TEST_ENGINE = create_async_engine(
 _TestSession = async_sessionmaker(_TEST_ENGINE, class_=AsyncSession, expire_on_commit=False)
 
 
-@pytest_asyncio.fixture(scope="session", autouse=True)
+@pytest_asyncio.fixture(scope="session", loop_scope="session", autouse=True)
 async def create_tables():
     from app.db import models as _  # noqa: F401 — ensure all models are registered
     async with _TEST_ENGINE.begin() as conn:
